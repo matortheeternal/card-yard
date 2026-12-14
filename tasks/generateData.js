@@ -14,11 +14,10 @@ function buildSearchIndex(sets) {
     return cards;
 }
 
-export function generateSearchIndex(siteConfig, sets) {
+export function generateSearchIndex(sets) {
     writeFile(
         path.join(PATHS.dist, 'search-index.json'),
         JSON.stringify({
-            thumbnails: siteConfig.thumbnails,
             cards: buildSearchIndex(sets)
         })
     );

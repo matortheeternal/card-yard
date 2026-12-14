@@ -12,7 +12,6 @@ export class SearchManager {
         });
 
         this.cards = [];
-        this.thumbnails = { enabled: false, width: 300 };
         this.results = [];
         this.state = {
             query: '',
@@ -65,9 +64,6 @@ export class SearchManager {
         if (!response.ok) throw new Error('Network response was not ok');
         const data = await response.json();
         this.cards = data.cards;
-        if (data.thumbnails) {
-            this.thumbnails = data.thumbnails;
-        }
     }
 
     handleSearchTrigger() {
@@ -89,7 +85,7 @@ export class SearchManager {
         if (newPage >= 1 && newPage <= totalPages) {
             this.state.currentPage = newPage;
             this.updateUrl();
-            this.ui.render(this.results, this.state.currentPage, this.state.query, this.thumbnails);
+            this.ui.render(this.results, this.state.currentPage, this.state.query);
             window.scrollTo(0, 0);
         }
     }
@@ -133,8 +129,7 @@ export class SearchManager {
             this.ui.render(
                 this.results,
                 this.state.currentPage,
-                this.state.query,
-                this.thumbnails
+                this.state.query
             );
         } catch (err) {
             console.error('Search error:', err);

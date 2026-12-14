@@ -124,7 +124,7 @@ function buildRandomPage(siteConfig) {
 export async function buildPages(config, sets) {
     ensureDir(PATHS.dist);
     transformCardData(sets);
-    generateSearchIndex(config, sets);
+    generateSearchIndex(sets);
     generateSetManifest(sets);
     generateSimulatorData(sets);
     buildIndex(config, sets);
