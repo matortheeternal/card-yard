@@ -1,5 +1,6 @@
 import path from 'path';
 import { writeFile } from './helpers.js';
+import { resolvePackSlots } from './resolvePacks.js';
 
 function buildSearchIndex(sets) {
     const cards = [];
@@ -43,17 +44,29 @@ function getFrontImagePath(card) {
     return front.hash ? `${front.filePath}?h=${front.hash}` : front.filePath;
 }
 
+function resolveSimulatorPack(set) {
+    try {
+        const packSlots = resolvePackSlots(set);
+        if (!packSlots)
+            console.warn(`  Warning: ${set.setCode} has no pack configuration; simulator disabled for it`);
+        return packSlots;
+    } catch (error) {
+        console.warn(`  Warning: ${set.setCode} pack configuration is invalid: ${error.message}`);
+        return null;
+    }
+}
+
 export function generateSimulatorData(sets) {
     const setData = sets.map(s => ({
         code: s.setCode,
         imageExportPath: s.imageExportPath,
+        // packSlots card ids are 1-based positions in this list
         cards: (s.cards ?? []).map(c => ({
             name: c.front?.name,
-            rarity: c.front?.rarity,
-            superType: c.front?.superType,
             image: getFrontImagePath(c),
             slug: c.slug
-        }))
+        })),
+        packSlots: resolveSimulatorPack(s)
     }));
     writeFile(
         path.join(PATHS.dist, 'simulator-data.json'),

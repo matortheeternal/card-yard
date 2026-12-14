@@ -1,4 +1,5 @@
 import { CardZoom } from './CardZoom.js';
+import { PackGenerator } from './simulator/collation.js';
 
 let simulatorData = null;
 const zoom = new CardZoom();
@@ -14,51 +15,32 @@ async function loadSimulatorData() {
     }
 }
 
-function getRandomElements(array, count) {
-    const elements = [];
-    for (let i = 0; i < count; i++) {
-        const randomIndex = Math.floor(Math.random() * array.length);
-        elements.push(array[randomIndex]);
-    }
-    return elements;
-}
+const generators = new Map();
 
-function groupCardsByRarity(cards) {
-    const commons = [];
-    const uncommons = [];
-    const rares = [];
-    for (const card of cards) {
-        const rarity = (card.rarity || '').toLowerCase();
-        if (rarity === 'common') commons.push(card);
-        if (rarity === 'uncommon') uncommons.push(card);
-        if (rarity === 'rare' || rarity === 'mythic')
-            rares.push(card);
-    }
-    return { commons, uncommons, rares };
+function getPackGenerator(setData) {
+    if (!generators.has(setData.code))
+        generators.set(setData.code, new PackGenerator(setData.packSlots));
+    return generators.get(setData.code);
 }
 
 function simulatePack(setCode) {
-    if (!simulatorData) return null;
+    if (!simulatorData) {
+        alert('Simulator data failed to load.');
+        return null;
+    }
 
     const setData = simulatorData.find(s => s.code === setCode);
     if (!setData) return null;
 
-    const cards = setData.cards.filter(c => {
-        return !/\b(token|emblem|basic land)\b/i.test(c.superType || '');
-    });
-
-    const { commons, uncommons, rares } = groupCardsByRarity(cards);
-
-    if (commons.length < 9 || uncommons.length < 5 || rares.length < 1) {
-        alert('Not enough cards in this set to simulate a pack with the current distribution (9C, 5U, 1R/M).');
+    if (!setData.packSlots?.length) {
+        alert('This set has no pack configuration, so packs cannot be simulated.');
         return null;
     }
 
-    const pack = [
-        ...getRandomElements(commons, 9),
-        ...getRandomElements(uncommons, 5),
-        ...getRandomElements(rares, 1)
-    ];
+    const pack = getPackGenerator(setData)
+        .nextPack()
+        .map(cardId => setData.cards[cardId - 1])
+        .filter(Boolean);
 
     return { pack, imageExportPath: setData.imageExportPath };
 }
