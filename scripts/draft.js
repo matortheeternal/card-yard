@@ -384,7 +384,7 @@ function startHosting() {
     const botCount = Number(el.hostBotsSelect.value) || 0;
 
     updateRoomHeader(roomCode);
-    history.replaceState(null, '', `#room=${roomCode}`);
+    history.replaceState(null, '', getInviteUrl(roomCode));
 
     session = createHostSession({
         roomCode,
@@ -409,7 +409,7 @@ function joinExistingRoom() {
 
     const playerName = getPlayerName();
     updateRoomHeader(roomCode);
-    history.replaceState(null, '', `#room=${roomCode}`);
+    history.replaceState(null, '', getInviteUrl(roomCode));
 
     session = createGuestSession({
         roomCode,
