@@ -1,4 +1,5 @@
 import { CardZoom } from '../CardZoom.js';
+import { DEFAULT_THUMBNAIL_WIDTH, getDisplayImageUrl } from './thumbnails.js';
 
 /*
  * <ca-card href="..." image="..." name="..."></ca-card>
@@ -12,6 +13,10 @@ import { CardZoom } from '../CardZoom.js';
  *   image  - full-size image URL (also used by shift-hover zoom)
  *   name   - card name, used for alt text and the error fallback
  *
+ * The tile may be server-rendered with its link and image already inside
+ * (so it works without JavaScript); the element then adopts that markup
+ * instead of rendering its own. See templates/cardTile.eta.
+ *
  * Thumbnails are read from <meta name="card-thumbnail-width"> (see the
  * cardTileHead template partial). Any other attributes (e.g. data-* used for
  * sorting) are left untouched.
@@ -21,7 +26,7 @@ import { CardZoom } from '../CardZoom.js';
  */
 
 const TAG_NAME = 'ca-card';
-const DEFAULT_THUMBNAIL_WIDTH = 300;
+const SHOWN_STATES = ['revealing', 'loaded'];
 
 let thumbnailWidth;
 let zoom = null;
@@ -34,16 +39,6 @@ function getThumbnailWidth() {
             : null;
     }
     return thumbnailWidth;
-}
-
-export function getThumbnailUrl(fullImageUrl, width) {
-    return [
-        'https://wsrv.nl/?url=',
-        encodeURIComponent(fullImageUrl),
-        '&w=',
-        width.toString(),
-        '&output=webp'
-    ].join('');
 }
 
 export class CardTile extends HTMLElement {
@@ -63,8 +58,7 @@ export class CardTile extends HTMLElement {
     get cardName() { return this.getAttribute('name') || ''; }
 
     get displayImage() {
-        const width = getThumbnailWidth();
-        return width ? getThumbnailUrl(this.image, width) : this.image;
+        return getDisplayImageUrl(this.image, getThumbnailWidth());
     }
 
     get imageElement() {
@@ -73,9 +67,13 @@ export class CardTile extends HTMLElement {
 
     connectedCallback() {
         zoom ??= new CardZoom();
-        // Elements moved within the DOM keep their content; new ones (including
-        // ones recreated from outerHTML) render fresh from their attributes.
-        if (!this.rendered) this.render();
+        // Elements moved within the DOM keep their state. New elements adopt
+        // any markup they already contain (server-rendered, or copied via
+        // outerHTML), and otherwise render from their attributes.
+        if (this.rendered) return;
+        const img = this.imageElement;
+        if (img) this.adopt(img);
+        else this.render();
     }
 
     attributeChangedCallback(_name, oldValue, newValue) {
@@ -96,10 +94,31 @@ export class CardTile extends HTMLElement {
 
         link.append(img);
         this.replaceChildren(link);
-        this.trackLoading(img);
+
+        this.watchImage(img);
+        img.src = this.displayImage;
+
+        // Already in the memory cache: show it immediately without the
+        // skeleton or reveal animation.
+        if (img.complete && img.naturalWidth > 0)
+            this.setAttribute('state', 'loaded');
     }
 
-    trackLoading(img) {
+    adopt(img) {
+        this.rendered = true;
+
+        if (!img.complete) {
+            this.watchImage(img);
+        } else if (img.naturalWidth === 0) {
+            this.setAttribute('state', 'error');
+        } else {
+            // Don't replay the reveal for a copy of a tile already on screen.
+            const wasShown = SHOWN_STATES.includes(this.getAttribute('state'));
+            this.setAttribute('state', wasShown ? 'loaded' : 'revealing');
+        }
+    }
+
+    watchImage(img) {
         this.setAttribute('state', 'loading');
 
         img.addEventListener('load', () => {
@@ -114,13 +133,6 @@ export class CardTile extends HTMLElement {
             if (this.imageElement === img)
                 this.setAttribute('state', 'error');
         }, { once: true });
-
-        img.src = this.displayImage;
-
-        // Already in the memory cache (e.g. after re-sorting): show it
-        // immediately without replaying the skeleton or reveal animation.
-        if (img.complete && img.naturalWidth > 0)
-            this.setAttribute('state', 'loaded');
     }
 }
 

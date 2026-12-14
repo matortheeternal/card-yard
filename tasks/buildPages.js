@@ -8,12 +8,24 @@ import { renderFlavorText, renderOracleText } from './renderCardText.js';
 import { transformCardData } from './transformCardData.js';
 import { generateSearchIndex, generateSetManifest, generateSimulatorData } from './generateData.js';
 import { renderMarkdownTemplate } from './renderMarkdown.js';
+import {
+    DEFAULT_THUMBNAIL_WIDTH,
+    getDisplayImageUrl
+} from '../scripts/components/thumbnails.js';
+
+function getCardImageUrlResolver(siteConfig) {
+    const thumbnailWidth = siteConfig.thumbnails?.enabled
+        ? siteConfig.thumbnails.width || DEFAULT_THUMBNAIL_WIDTH
+        : null;
+    return fullImageUrl => getDisplayImageUrl(fullImageUrl, thumbnailWidth);
+}
 
 function buildSetCardPages(siteConfig, set) {
     const cardsPath = path.join(PATHS.dist, 'sets', set.setCode, 'cards');
     const html = renderTemplate('cards', {
         site: siteConfig,
         set,
+        cardImageUrl: getCardImageUrlResolver(siteConfig)
     });
     writeFile(path.join(cardsPath, 'index.html'), html);
 

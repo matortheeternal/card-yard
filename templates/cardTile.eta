@@ -1,0 +1,13 @@
+<%/*
+  Server-rendered <ca-card> (see scripts/components/CardTile.js). The link and
+  image are included so the tile works without JavaScript; the component
+  adopts them when it upgrades.
+
+  it.href, it.image (full URL), it.src (display URL), it.name
+  it.attributes: extra attributes; true renders a bare attribute, and
+                 false/null/undefined omits it.
+*/%>
+<ca-card href="<%= it.href %>" image="<%= it.image %>" name="<%= it.name %>"
+<% for (const [key, value] of Object.entries(it.attributes || {})) { %>
+<% if (value === true) { %> <%= key %><% } else if (value != null && value !== false) { %> <%= key %>="<%= value %>"<% } %>
+<% } %>><a class="card-tile-link" href="<%= it.href %>"><img class="card-tile-image" src="<%= it.src %>" alt="<%= it.name %>" loading="lazy"></a></ca-card>

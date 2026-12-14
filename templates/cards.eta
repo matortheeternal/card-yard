@@ -69,17 +69,22 @@
                 <% const isToken = /\b(token|emblem)\b/i.test(card.front.superType || ''); %>
                 <% const collectorNumber = card.front.collectorNumber
                     || card.front.autoCollectorNumber; %>
-                <ca-card
-                   href="sets/<%= it.set.setCode %>/cards/<%= card.slug %>"
-                   image="<%= it.set.imageExportPath %><%= card.imageExports.front %>"
-                   name="<%= card.front.name %>"
-                   data-color="<%= card.colors %>"
-                   data-rarity="<%= card.front.rarity %>"
-                   data-cmc="<%= card.front.cmc || 0 %>"
-                   data-type="<%= card.front.superType %>"
-                   data-cost="<%= card.front.manaCost?.join?.('') || '' %>"
-                   data-number="<%= collectorNumber %>"
-                   <%= isToken ? 'data-is-token' : '' %>></ca-card>
+                <% const fullImageUrl = `${it.set.imageExportPath}${card.imageExports.front}`; %>
+                <%~ include('cardTile', {
+                    href: `sets/${it.set.setCode}/cards/${card.slug}`,
+                    image: fullImageUrl,
+                    src: it.cardImageUrl(fullImageUrl),
+                    name: card.front.name,
+                    attributes: {
+                        'data-color': card.colors,
+                        'data-rarity': card.front.rarity,
+                        'data-cmc': card.front.cmc || 0,
+                        'data-type': card.front.superType,
+                        'data-cost': card.front.manaCost?.join?.('') || '',
+                        'data-number': collectorNumber,
+                        'data-is-token': isToken
+                    }
+                }) %>
                 <% } %>
             </div>
         </section>
