@@ -1,3 +1,5 @@
+import { addCommanderColors } from './colorIdentity.js';
+
 function getSlug(card) {
     return card.baseName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 }
@@ -43,6 +45,7 @@ export function transformCardData(sets) {
             card.colors = getColors(card);
             if (card.front) card.front.cmc = computeCmc(card.front);
             if (card.back) card.back.cmc = computeCmc(card.back);
+            addCommanderColors(card);
         }
     }
 }
