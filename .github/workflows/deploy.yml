@@ -4,8 +4,11 @@ on:
   push:
     branches:
         - master
+        - main
         - my-card-yard
   workflow_dispatch:
+  repository_dispatch:
+    types: [set-updated]
 
 permissions:
   contents: read
