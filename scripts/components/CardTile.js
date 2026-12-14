@@ -13,9 +13,9 @@ import { DEFAULT_THUMBNAIL_WIDTH, getDisplayImageUrl } from './thumbnails.js';
  *   image  - full-size image URL (also used by shift-hover zoom)
  *   name   - card name, used for alt text and the error fallback
  *
- * The tile may be server-rendered with its link and image already inside
- * (so it works without JavaScript); the element then adopts that markup
- * instead of rendering its own. See templates/cardTile.eta.
+ * Server-rendered tiles carry a <noscript> link and image so they work
+ * without JavaScript; the element replaces it when it renders. See
+ * templates/cardTile.eta.
  *
  * Thumbnails are read from <meta name="card-thumbnail-width"> (see the
  * cardTileHead template partial). Any other attributes (e.g. data-* used for
@@ -26,7 +26,6 @@ import { DEFAULT_THUMBNAIL_WIDTH, getDisplayImageUrl } from './thumbnails.js';
  */
 
 const TAG_NAME = 'ca-card';
-const SHOWN_STATES = ['revealing', 'loaded'];
 
 let thumbnailWidth;
 let zoom = null;
@@ -67,13 +66,9 @@ export class CardTile extends HTMLElement {
 
     connectedCallback() {
         zoom ??= new CardZoom();
-        // Elements moved within the DOM keep their state. New elements adopt
-        // any markup they already contain (server-rendered, or copied via
-        // outerHTML), and otherwise render from their attributes.
-        if (this.rendered) return;
-        const img = this.imageElement;
-        if (img) this.adopt(img);
-        else this.render();
+        // Elements moved within the DOM keep their content; new ones (including
+        // ones recreated from outerHTML) render fresh from their attributes.
+        if (!this.rendered) this.render();
     }
 
     attributeChangedCallback(_name, oldValue, newValue) {
@@ -98,24 +93,10 @@ export class CardTile extends HTMLElement {
         this.watchImage(img);
         img.src = this.displayImage;
 
-        // Already in the memory cache: show it immediately without the
-        // skeleton or reveal animation.
+        // Already in the memory cache (e.g. after re-sorting): show it
+        // immediately without replaying the skeleton or reveal animation.
         if (img.complete && img.naturalWidth > 0)
             this.setAttribute('state', 'loaded');
-    }
-
-    adopt(img) {
-        this.rendered = true;
-
-        if (!img.complete) {
-            this.watchImage(img);
-        } else if (img.naturalWidth === 0) {
-            this.setAttribute('state', 'error');
-        } else {
-            // Don't replay the reveal for a copy of a tile already on screen.
-            const wasShown = SHOWN_STATES.includes(this.getAttribute('state'));
-            this.setAttribute('state', wasShown ? 'loaded' : 'revealing');
-        }
     }
 
     watchImage(img) {

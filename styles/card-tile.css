@@ -53,14 +53,6 @@ ca-card[state="error"] .card-tile-image {
     visibility: hidden;
 }
 
-/* Server-rendered tiles show their image as-is when scripts are off; with
-   scripts on, keep it hidden until the component reveals it. */
-@media (scripting: enabled) {
-    ca-card:not([state]) .card-tile-image {
-        visibility: hidden;
-    }
-}
-
 ca-card[state="error"]::after {
     content: attr(name);
     position: absolute;
