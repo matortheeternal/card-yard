@@ -1,4 +1,5 @@
 import { escapeHtml } from '../helpers.js';
+import { CardTile } from '../components/CardTile.js';
 
 export class SearchUI {
     constructor(callbacks) {
@@ -73,7 +74,7 @@ export class SearchUI {
         if (this.controls.direction) this.controls.direction.value = values.direction || 'auto';
     }
 
-    render(results, currentPage, query, thumbnails) {
+    render(results, currentPage, query) {
         const total = results.length;
         const totalPages = Math.ceil(total / this.pageSize);
 
@@ -87,7 +88,7 @@ export class SearchUI {
         const start = (currentPage - 1) * this.pageSize;
         const pageResults = results.slice(start, start + this.pageSize);
 
-        this.renderGrid(pageResults, thumbnails);
+        this.renderGrid(pageResults);
         this.updatePagination(currentPage, totalPages);
     }
 
@@ -117,21 +118,9 @@ export class SearchUI {
         this.togglePagination(false);
     }
 
-    renderGrid(pageResults, thumbnails) {
+    renderGrid(pageResults) {
         this.controls.message.style.display = 'none';
-        this.grid.innerHTML = pageResults
-            .map(card => this.renderCard(card, thumbnails))
-            .join('');
-    }
-
-    getThumbnailUrl(fullImageUrl, width) {
-        return [
-            'https://wsrv.nl/?url=',
-            encodeURIComponent(fullImageUrl),
-            '&w=',
-            width.toString(),
-            '&output=webp'
-        ].join('');
+        this.grid.replaceChildren(...pageResults.map(card => this.createCard(card)));
     }
 
     getCardImagePath(card) {
@@ -141,33 +130,13 @@ export class SearchUI {
         return `${card.imageExportPath}${front.filePath}?h=${front.hash}`;
     }
 
-    renderCard(card, thumbnails) {
+    createCard(card) {
         const setCode = card.setCode || 'unknown';
-        const collectorNumber = card.front.collectorNumber || card.front.autoCollectorNumber;
-        const isToken = /\b(token|emblem)\b/i.test(card.front.superType || '');
-        const escapedName = escapeHtml(card.front.name);
-        const fullImageUrl = this.getCardImagePath(card);
-
-        const displayImageUrl = thumbnails.enabled
-            ? this.getThumbnailUrl(fullImageUrl, thumbnails.width || 300)
-            : fullImageUrl;
-
-        return `
-            <a class="card-grid-item"
-               href="sets/${setCode}/cards/${card.slug}"
-               data-name="${escapedName}"
-               data-color="${card.color}"
-               data-rarity="${card.front.rarity}"
-               data-cost="${card.front.manaCost?.join?.('') || ''}"
-               data-number="${collectorNumber}"
-               data-image-full="${fullImageUrl}"
-               ${isToken ? 'data-is-token' : ''} >
-                <img class="card-grid-image"
-                     src="${displayImageUrl}"
-                     alt="${escapedName}"
-                     loading="lazy" />
-            </a>
-        `;
+        return CardTile.create({
+            href: `sets/${setCode}/cards/${card.slug}`,
+            image: this.getCardImagePath(card),
+            name: card.front.name
+        });
     }
 
     updatePagination(currentPage, totalPages) {

@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="styles/base.css">
     <link rel="stylesheet" href="styles/components.css">
     <link rel="stylesheet" href="styles/set.css">
+    <%~ include('cardTileHead') %>
 
     <script type="module" src="scripts/main.js"></script>
     <script type="module" src="scripts/simulator.js"></script>
@@ -46,21 +47,11 @@
         </header>
 
         <section class="card-grid-section">
-            <div class="card-grid" id="pack-results"
-                 data-thumbnails-enabled="<%= it.site.thumbnails?.enabled ? 'true' : 'false' %>"
-                 data-thumbnail-width="<%= it.site.thumbnails?.width || 300 %>">
+            <div class="card-grid" id="pack-results">
                 <!-- Pack results will appear here -->
             </div>
         </section>
-
-        <div class="card-zoom-overlay" id="card-zoom-overlay" aria-hidden="true">
-            <img class="card-zoom-image" id="card-zoom-image" alt="" />
-        </div>
     </main>
-
-    <div class="zoom-hint" id="zoom-hint">
-        <kbd>Shift</kbd> + hover to zoom &nbsp;·&nbsp; scroll to resize
-    </div>
 
     <%~ include('footer') %>
 </body>

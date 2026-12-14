@@ -1,0 +1,4 @@
+<link rel="stylesheet" href="styles/card-tile.css">
+<% if (it.site.thumbnails?.enabled) { %>
+<meta name="card-thumbnail-width" content="<%= it.site.thumbnails.width || 300 %>">
+<% } %>

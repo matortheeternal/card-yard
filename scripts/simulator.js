@@ -1,8 +1,7 @@
-import { CardZoom } from './CardZoom.js';
+import { CardTile } from './components/CardTile.js';
 import { PackGenerator } from './simulator/collation.js';
 
 let simulatorData = null;
-const zoom = new CardZoom();
 
 async function loadSimulatorData() {
     try {
@@ -45,71 +44,17 @@ function simulatePack(setCode) {
     return { pack, imageExportPath: setData.imageExportPath };
 }
 
-function getThumbnailUrl(fullImageUrl, width) {
-    return [
-        'https://wsrv.nl/?url=',
-        encodeURIComponent(fullImageUrl),
-        '&w=',
-        width.toString(),
-        '&output=webp'
-    ].join('');
-}
-
-function getThumbnailSettings(container) {
-    return {
-        enabled: container.dataset.thumbnailsEnabled === 'true',
-        width: parseInt(container.dataset.thumbnailWidth, 10) || 300
-    };
-}
-
-// Shows a skeleton placeholder in the card slot until its image has loaded
-// and decoded, then reveals the image with a fade/zoom-in.
-function deferUntilLoaded(cardLink, img) {
-    cardLink.classList.add('is-loading');
-
-    const reveal = () => {
-        cardLink.classList.remove('is-loading');
-        cardLink.classList.add('is-loaded');
-    };
-
-    img.addEventListener('load', () => {
-        img.decode().catch(() => {}).then(reveal);
-    }, { once: true });
-
-    img.addEventListener('error', () => {
-        cardLink.classList.remove('is-loading');
-        cardLink.classList.add('is-error');
-        cardLink.dataset.cardName = img.alt;
-    }, { once: true });
-}
-
 function renderPack(packData) {
-    const resultsContainer = document.getElementById('pack-results');
-    resultsContainer.innerHTML = '';
-
     const { pack, imageExportPath } = packData;
-    const thumbnails = getThumbnailSettings(resultsContainer);
+    const setCode = document.getElementById('set-select').value;
 
-    pack.forEach(card => {
-        const cardLink = document.createElement('a');
-        cardLink.className = 'card-grid-item';
-        cardLink.href = `sets/${document.getElementById('set-select').value}/cards/${card.slug}`;
-
-        const fullImageUrl = `${imageExportPath}${card.image}`;
-        const img = document.createElement('img');
-        img.className = 'card-grid-image';
-        img.alt = card.name;
-        img.loading = 'lazy';
-        deferUntilLoaded(cardLink, img);
-        img.src = thumbnails.enabled
-            ? getThumbnailUrl(fullImageUrl, thumbnails.width)
-            : fullImageUrl;
-
-        cardLink.dataset.imageFull = fullImageUrl;
-
-        cardLink.appendChild(img);
-        resultsContainer.appendChild(cardLink);
-    });
+    document.getElementById('pack-results').replaceChildren(
+        ...pack.map(card => CardTile.create({
+            href: `sets/${setCode}/cards/${card.slug}`,
+            image: `${imageExportPath}${card.image}`,
+            name: card.name
+        }))
+    );
 }
 
 document.addEventListener('DOMContentLoaded', async () => {

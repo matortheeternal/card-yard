@@ -1,8 +1,6 @@
 import { ResultSorter } from './ResultSorter.js';
-import { CardZoom } from './CardZoom.js';
+import './components/CardTile.js';
 import { ShowcaseOrder } from './showcase/ShowcaseOrder.js';
-
-new CardZoom();
 
 const sortSelect  = document.getElementById('sort-select');
 const orderSelect = document.getElementById('order-select');
@@ -20,11 +18,11 @@ if (sortSelect && !Array.from(sortSelect.options).some(o => o.value === 'showcas
 function sortCards(keyOverride = null, directionOverride = null) {
     const key   = keyOverride || sortSelect.value;
     const order = directionOverride || orderSelect.value;
-    const items = Array.from(document.querySelectorAll('.card-grid-item'))
+    const items = Array.from(grid.querySelectorAll('ca-card'));
 
     const cards = items.map(item => ({
         front: {
-            name: item.dataset.name,
+            name: item.cardName,
             rarity: item.dataset.rarity,
             cmc: parseFloat(item.dataset.cmc) || 0,
             collectorNumber: item.dataset.number,

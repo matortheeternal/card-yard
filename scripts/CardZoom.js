@@ -4,13 +4,30 @@ const ZOOM_MAX = 700;
 const ZOOM_STEP = 40;
 const HINT_DELAY = 3000;
 
+const CARD_SELECTOR = 'ca-card';
+
+function createOverlay() {
+    const overlay = document.createElement('div');
+    overlay.className = 'card-zoom-overlay';
+    overlay.setAttribute('aria-hidden', 'true');
+    overlay.innerHTML = '<img class="card-zoom-image" alt="" />';
+    document.body.append(overlay);
+    return overlay;
+}
+
+function createHint() {
+    const hint = document.createElement('div');
+    hint.className = 'zoom-hint';
+    hint.innerHTML = '<kbd>Shift</kbd> + hover to zoom &nbsp;·&nbsp; scroll to resize';
+    document.body.append(hint);
+    return hint;
+}
+
 export class CardZoom {
     constructor() {
-        this.overlay = document.getElementById('card-zoom-overlay');
-        this.zoomImg = document.getElementById('card-zoom-image');
-        this.hint = document.getElementById('zoom-hint');
-
-        if (!this.overlay || !this.zoomImg) return;
+        this.overlay = createOverlay();
+        this.zoomImg = this.overlay.querySelector('.card-zoom-image');
+        this.hint = createHint();
 
         this.zoomSize = ZOOM_DEFAULT;
         this.shiftDown = false;
@@ -46,7 +63,7 @@ export class CardZoom {
             this.lastMouseX = e.clientX;
             this.lastMouseY = e.clientY;
 
-            const card = e.target.closest('.card-grid-item');
+            const card = e.target.closest(CARD_SELECTOR);
             this.hoveredCard = card;
 
             if (!this.shiftDown) return;
@@ -108,10 +125,10 @@ export class CardZoom {
     }
 
     showZoom(card, e) {
-        const img = card.querySelector('.card-grid-image');
+        const img = card.imageElement;
         if (!img) return;
 
-        const fullSrc = card.dataset.imageFull;
+        const fullSrc = card.image;
         const currentSrc = this.zoomImg.getAttribute('src');
         if (currentSrc !== fullSrc)
             this.changeZoomImage(img, fullSrc);

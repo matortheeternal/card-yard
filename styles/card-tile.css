@@ -1,0 +1,145 @@
+/* <ca-card> tile — see scripts/components/CardTile.js */
+ca-card {
+    display: block;
+    position: relative;
+    border-radius: 4%;
+    overflow: hidden;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+ca-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.card-tile-link {
+    display: block;
+    cursor: pointer;
+}
+
+.card-tile-image {
+    width: 100%;
+    display: block;
+    border-radius: 4%;
+}
+
+/* Loading skeleton: card-shaped placeholder until the image is ready */
+ca-card:not([state]),
+ca-card[state="loading"],
+ca-card[state="error"] {
+    aspect-ratio: 63 / 88;
+    background: var(--color-surface);
+    outline: 1px solid var(--color-border);
+    outline-offset: -1px;
+}
+
+ca-card[state="loading"]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+        100deg,
+        transparent 30%,
+        rgba(255, 255, 255, 0.08) 50%,
+        transparent 70%
+    );
+    background-size: 200% 100%;
+    animation: card-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+ca-card[state="loading"] .card-tile-image,
+ca-card[state="error"] .card-tile-image {
+    visibility: hidden;
+}
+
+ca-card[state="error"]::after {
+    content: attr(name);
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    text-align: center;
+    color: var(--color-text-muted);
+    pointer-events: none;
+}
+
+ca-card[state="revealing"] .card-tile-image {
+    animation: card-reveal 0.35s ease-out both;
+}
+
+@keyframes card-skeleton-shimmer {
+    from { background-position: 150% 0; }
+    to { background-position: -50% 0; }
+}
+
+@keyframes card-reveal {
+    from { opacity: 0; transform: scale(0.94); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ca-card[state="loading"]::after,
+    ca-card[state="revealing"] .card-tile-image {
+        animation: none;
+    }
+}
+
+/* Shift-hover zoom (created by scripts/CardZoom.js) */
+.card-zoom-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 200;
+    pointer-events: none;
+    display: none;
+    filter: drop-shadow(0 16px 40px rgba(0, 0, 0, 0.8));
+    will-change: transform;
+    backface-visibility: hidden;
+}
+
+.card-zoom-overlay.visible {
+    display: block;
+}
+
+.card-zoom-image {
+    border-radius: 4%;
+    width: var(--zoom-size, 360px);
+    display: block;
+    transition: filter 0.2s ease;
+}
+
+.card-zoom-image.loading {
+    filter: blur(2px) grayscale(0.5);
+}
+
+.zoom-hint {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 14, 20, 0.9);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 0.5rem 1rem;
+    font-size: 0.7rem;
+    color: var(--color-text-muted);
+    pointer-events: none;
+    opacity: 1;
+    transition: opacity 0.5s ease;
+    white-space: nowrap;
+}
+
+.zoom-hint.hidden {
+    opacity: 0;
+}
+
+.zoom-hint kbd {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    padding: 0.1rem 0.35rem;
+    font-size: 0.68rem;
+    font-family: monospace;
+}

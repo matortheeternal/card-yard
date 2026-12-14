@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="styles/base.css">
     <link rel="stylesheet" href="styles/components.css">
     <link rel="stylesheet" href="styles/set.css">
+    <%~ include('cardTileHead') %>
     <link rel="stylesheet" href="styles/search.css">
 
     <script type="module" src="scripts/main.js"></script>
@@ -109,15 +110,7 @@
             <button id="prev-page-bottom" class="pagination-btn">Previous</button>
             <button id="next-page-bottom" class="pagination-btn">Next</button>
         </div>
-
-        <div class="card-zoom-overlay" id="card-zoom-overlay" aria-hidden="true">
-            <img class="card-zoom-image" id="card-zoom-image" alt="" />
-        </div>
     </main>
-
-    <div class="zoom-hint" id="zoom-hint">
-        <kbd>Shift</kbd> + hover to zoom &nbsp;·&nbsp; scroll to resize
-    </div>
 
     <%~ include('footer') %>
 </body>
