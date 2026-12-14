@@ -15,6 +15,7 @@
   "type": "module",
   "scripts": {
     "build": "node tasks/build.js",
+    "test": "node --test",
     "serve": "sirv dist --dev"
   },
   "dependencies": {
