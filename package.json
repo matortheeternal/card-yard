@@ -25,7 +25,8 @@
     "gray-matter": "^4.0.3",
     "mana-scribe": "^6.0.0",
     "marked": "^18.0.7",
-    "sigil-sifter": "^1.0.0"
+    "sigil-sifter": "^1.0.0",
+    "trystero": "^0.27.0"
   },
   "devDependencies": {
     "esbuild": "^0.28.1",

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Draft — <%= it.site.title %></title>
+    <meta name="description" content="Peer-to-peer booster draft directly in your browser.">
+    <base href="<%= it.site.baseUrl %>/">
+
+    <meta property="og:title" content="Draft — <%= it.site.title %>">
+    <meta property="og:description" content="Peer-to-peer booster draft directly in your browser.">
+    <meta property="og:image" content="<%= it.site.baseUrl %>/resources/logo.png">
+    <meta property="og:url" content="<%= it.site.baseUrl %>/draft">
+    <meta property="og:type" content="website">
+
+    <link rel="icon" href="resources/favicon.ico">
+    <link rel="stylesheet" href="styles/base.css">
+    <link rel="stylesheet" href="styles/components.css">
+    <link rel="stylesheet" href="styles/set.css">
+    <link rel="stylesheet" href="styles/draft.css">
+    <%~ include('cardTileHead') %>
+
+    <script type="module" src="scripts/main.js"></script>
+    <script type="module" src="scripts/draft.js"></script>
+</head>
+<body>
+    <%~ include('header') %>
+
+    <main class="set-page draft-page">
+        <header class="set-header">
+            <div class="set-header-meta">
+                <h1 class="set-header-name">Draft <span class="draft-badge">P2P POC</span></h1>
+                <p class="set-header-details" id="draft-status">Serverless WebRTC booster draft powered by Trystero</p>
+            </div>
+            <div class="set-header-controls" id="room-header-controls" hidden>
+                <span class="set-header-code" id="room-code-display"></span>
+                <button type="button" class="draft-btn draft-btn-secondary" id="copy-link-btn">Copy Invite Link</button>
+                <button type="button" class="draft-btn draft-btn-ghost" id="leave-room-btn">Leave</button>
+            </div>
+        </header>
+
+        <div class="draft-banner draft-banner-error" id="draft-error" hidden></div>
+
+        <!-- View 1: Setup (Host or Join) -->
+        <section id="view-setup" class="draft-setup">
+            <div class="draft-panel draft-identity-bar">
+                <label class="draft-field">
+                    <span>Your Display Name</span>
+                    <input type="text" id="player-name-input" maxlength="24" placeholder="Planeswalker">
+                </label>
+            </div>
+
+            <div class="draft-setup-grid">
+                <div class="draft-panel">
+                    <h2 class="draft-panel-title">Host a Draft</h2>
+                    <p class="draft-panel-desc">Create a room, share the invite link, and deal packs directly from your browser.</p>
+
+                    <div class="draft-form">
+                        <label class="draft-field">
+                            <span>Set</span>
+                            <select id="host-set-select">
+                                <option value="">-- Choose a set --</option>
+                                <% for (const set of it.sets) { %>
+                                <option value="<%= set.code %>"><%= set.name %> (<%= set.code %>)</option>
+                                <% } %>
+                            </select>
+                        </label>
+
+                        <div class="draft-form-row">
+                            <label class="draft-field">
+                                <span>Packs per Player</span>
+                                <select id="host-packs-select">
+                                    <option value="1">1 Pack</option>
+                                    <option value="2">2 Packs</option>
+                                    <option value="3" selected>3 Packs</option>
+                                </select>
+                            </label>
+
+                            <label class="draft-field">
+                                <span>Bots</span>
+                                <select id="host-bots-select">
+                                    <option value="0">0 Bots</option>
+                                    <option value="1">1 Bot</option>
+                                    <option value="2">2 Bots</option>
+                                    <option value="3" selected>3 Bots</option>
+                                    <option value="5">5 Bots</option>
+                                    <option value="7">7 Bots</option>
+                                </select>
+                            </label>
+                        </div>
+
+                        <button type="button" class="draft-btn draft-btn-primary" id="host-create-btn">Create Room</button>
+                    </div>
+                </div>
+
+                <div class="draft-panel">
+                    <h2 class="draft-panel-title">Join a Draft</h2>
+                    <p class="draft-panel-desc">Enter a room code or open an invite link shared by the host.</p>
+
+                    <div class="draft-form">
+                        <label class="draft-field">
+                            <span>Room Code</span>
+                            <input type="text" id="join-code-input" maxlength="12" placeholder="e.g. K9X2MP" autocomplete="off">
+                        </label>
+                        <button type="button" class="draft-btn draft-btn-primary" id="join-room-btn">Join Room</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- View 2: Lobby -->
+        <section id="view-lobby" class="draft-lobby" hidden>
+            <div class="draft-panel">
+                <div class="draft-lobby-header">
+                    <div>
+                        <h2 class="draft-panel-title">Draft Lobby</h2>
+                        <p class="draft-panel-desc" id="lobby-settings-summary"></p>
+                    </div>
+                    <button type="button" class="draft-btn draft-btn-primary" id="start-draft-btn" hidden>Start Draft</button>
+                </div>
+
+                <ul class="draft-seat-list" id="lobby-seat-list"></ul>
+                <p class="draft-hint" id="lobby-hint"></p>
+            </div>
+        </section>
+
+        <!-- View 3: Active Draft & Complete -->
+        <section id="view-draft" class="draft-active" hidden>
+            <div class="draft-panel draft-progress-bar">
+                <div class="draft-progress-meta">
+                    <span class="draft-pill" id="draft-round-pill">Pack 1 / 3</span>
+                    <span class="draft-pill" id="draft-direction-pill">Passing Left ←</span>
+                    <span class="draft-pill" id="draft-queue-pill">1 pack ready</span>
+                </div>
+                <div class="draft-seat-strip" id="draft-seat-strip"></div>
+            </div>
+
+            <div id="pack-stage" class="draft-stage">
+                <div class="draft-stage-header">
+                    <h2 class="draft-panel-title" id="pack-stage-title">Current Pack</h2>
+                    <div class="draft-stage-actions">
+                        <span class="draft-hint">Click to select, double-click or press Pick (Shift+hover to zoom)</span>
+                        <button type="button" class="draft-btn draft-btn-primary" id="confirm-pick-btn" disabled>Pick Card</button>
+                    </div>
+                </div>
+
+                <div class="draft-waiting" id="pack-waiting" hidden>
+                    Waiting for the next pack to be passed to you…
+                </div>
+
+                <div class="card-grid draft-pack-grid" id="draft-pack-grid"></div>
+            </div>
+
+            <div class="draft-panel draft-pool-section">
+                <div class="draft-stage-header">
+                    <h2 class="draft-panel-title">Your Drafted Pool (<span id="pool-count">0</span>)</h2>
+                    <div class="draft-stage-actions">
+                        <button type="button" class="draft-btn draft-btn-secondary" id="copy-deck-btn" disabled>Copy List (.txt)</button>
+                        <button type="button" class="draft-btn draft-btn-secondary" id="download-cod-btn" disabled>Download Cockatrice (.cod)</button>
+                    </div>
+                </div>
+                <div class="card-grid draft-pool-grid" id="draft-pool-grid"></div>
+            </div>
+        </section>
+    </main>
+
+    <%~ include('footer') %>
+</body>
+</html>

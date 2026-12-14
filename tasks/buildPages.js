@@ -124,6 +124,19 @@ function buildSimulatorPage(siteConfig, sets) {
     writeFile(path.join(PATHS.dist, 'simulator', 'index.html'), html);
 }
 
+function buildDraftPage(siteConfig, sets) {
+    console.log('  Rendering draft.html');
+    const html = renderTemplate('draft', {
+        site: siteConfig,
+        sets: sets.map(s => ({
+            code: s.setCode,
+            name: s.title,
+        })),
+    });
+    ensureDir(path.join(PATHS.dist, 'draft'));
+    writeFile(path.join(PATHS.dist, 'draft', 'index.html'), html);
+}
+
 function buildRandomPage(siteConfig) {
     console.log('  Rendering random.html');
     const html = renderTemplate('random', {
@@ -145,5 +158,6 @@ export async function buildPages(config, sets) {
     buildSearchPage(config, sets);
     buildDeckbuilderPage(config);
     buildSimulatorPage(config, sets);
+    buildDraftPage(config, sets);
     buildRandomPage(config);
 }

@@ -9,7 +9,8 @@ export async function bundleScripts() {
             path.join(PATHS.scripts, 'search.js'),
             path.join(PATHS.scripts, 'random.js'),
             path.join(PATHS.scripts, 'set.js'),
-            path.join(PATHS.scripts, 'simulator.js')
+            path.join(PATHS.scripts, 'simulator.js'),
+            path.join(PATHS.scripts, 'draft.js')
         ],
         bundle: true,
         minify: true,

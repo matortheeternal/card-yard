@@ -1,0 +1,249 @@
+import { joinRoom } from 'trystero';
+import { DraftEngine } from './DraftEngine.js';
+
+const APP_ID = `card-yard-draft-v1:${globalThis.location?.host || 'local'}`;
+const CLIENT_ID_KEY = 'card-yard-draft-client-id';
+
+export function getClientId() {
+    let id = sessionStorage.getItem(CLIENT_ID_KEY);
+    if (!id) {
+        id = crypto.randomUUID ? crypto.randomUUID().slice(0, 12) : Math.random().toString(36).slice(2, 14);
+        sessionStorage.setItem(CLIENT_ID_KEY, id);
+    }
+    return id;
+}
+
+export function generateRoomCode() {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const bytes = new Uint8Array(6);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, b => alphabet[b % alphabet.length]).join('');
+}
+
+function connectRoom(roomCode, onStatus) {
+    const room = joinRoom(
+        {
+            appId: APP_ID,
+            identity: 'none'
+        },
+        roomCode.toUpperCase()
+    );
+
+    room.onError(error => {
+        console.warn('[draft] trystero error:', error);
+        if (error.code === 'relay-failed') {
+            onStatus?.('Signaling relay unreachable — check your network connection.');
+        } else if (error.code === 'peer-connect-failed') {
+            onStatus?.('A peer failed to connect over WebRTC (strict NAT/firewall).');
+        }
+    });
+
+    return room;
+}
+
+export function createHostSession({
+    roomCode,
+    playerName,
+    setCode,
+    packCount,
+    botCount,
+    packGenerator,
+    onState,
+    onStatus,
+    onError
+}) {
+    const clientId = getClientId();
+    const engine = new DraftEngine({
+        setCode,
+        packCount,
+        botCount,
+        packGenerator
+    });
+    engine.addPlayer({ id: clientId, name: playerName, isHost: true });
+
+    const room = connectRoom(roomCode, onStatus);
+    const helloAction = room.makeAction('hello');
+    const pickAction = room.makeAction('pick');
+    const stateAction = room.makeAction('state');
+    const errorAction = room.makeAction('error');
+
+    const peerToClient = new Map();
+    const clientToPeer = new Map();
+
+    function broadcastState() {
+        onState(engine.getSeatState(clientId));
+        for (const [peerId, peerClientId] of peerToClient.entries()) {
+            const seatState = engine.getSeatState(peerClientId);
+            stateAction.send(seatState, { target: peerId }).catch(err => {
+                console.warn('[draft] failed to send state to peer', peerId, err);
+            });
+        }
+    }
+
+    helloAction.onMessage((data, { peerId }) => {
+        if (!data || typeof data.clientId !== 'string') return;
+        const guestId = data.clientId;
+        const guestName = String(data.name || 'Player').trim().slice(0, 24) || 'Player';
+
+        // If this clientId previously had a different peerId (e.g. tab refresh), replace mapping.
+        const prevPeer = clientToPeer.get(guestId);
+        if (prevPeer && prevPeer !== peerId) {
+            peerToClient.delete(prevPeer);
+        }
+
+        const result = engine.addPlayer({ id: guestId, name: guestName, isHost: false });
+        if (!result.ok) {
+            errorAction.send({ message: result.error }, { target: peerId }).catch(() => {});
+            return;
+        }
+
+        peerToClient.set(peerId, guestId);
+        clientToPeer.set(guestId, peerId);
+        onStatus?.(`${guestName} ${result.rejoined ? 'reconnected' : 'joined the room'}.`);
+        broadcastState();
+    });
+
+    pickAction.onMessage((data, { peerId }) => {
+        if (!data || typeof data.cardUid !== 'string') return;
+        const peerClientId = peerToClient.get(peerId);
+        if (!peerClientId || peerClientId !== data.clientId) return;
+
+        const result = engine.submitPick(peerClientId, data.cardUid);
+        if (!result.ok) {
+            errorAction.send({ message: result.error }, { target: peerId }).catch(() => {});
+            return;
+        }
+        broadcastState();
+    });
+
+    room.onPeerLeave(({ peerId }) => {
+        const guestId = peerToClient.get(peerId);
+        if (!guestId) return;
+        peerToClient.delete(peerId);
+        if (clientToPeer.get(guestId) === peerId) {
+            clientToPeer.delete(guestId);
+        }
+
+        if (engine.phase === 'lobby') {
+            engine.removePlayer(guestId);
+        } else {
+            engine.setPlayerConnected(guestId, false);
+        }
+        broadcastState();
+    });
+
+    room.ready
+        .then(() => onStatus?.(`Room ${roomCode} is live. Share the invite link for players to join.`))
+        .catch(err => onError?.(err.message || 'Failed to initialize signaling room.'));
+
+    // Emit initial lobby state immediately
+    broadcastState();
+
+    return {
+        role: 'host',
+        roomCode,
+        clientId,
+        updateSettings(settings) {
+            const res = engine.updateSettings(settings);
+            if (!res.ok) {
+                onError?.(res.error);
+                return res;
+            }
+            broadcastState();
+            return res;
+        },
+        startDraft() {
+            const res = engine.start();
+            if (!res.ok) {
+                onError?.(res.error);
+                return res;
+            }
+            onStatus?.('Draft started!');
+            broadcastState();
+            return res;
+        },
+        submitPick(cardUid) {
+            const res = engine.submitPick(clientId, cardUid);
+            if (!res.ok) {
+                onError?.(res.error);
+                return res;
+            }
+            broadcastState();
+            return res;
+        },
+        async leave() {
+            await room.leave();
+        }
+    };
+}
+
+export function createGuestSession({
+    roomCode,
+    playerName,
+    onState,
+    onStatus,
+    onError
+}) {
+    const clientId = getClientId();
+    const room = connectRoom(roomCode, onStatus);
+    const helloAction = room.makeAction('hello');
+    const pickAction = room.makeAction('pick');
+    const stateAction = room.makeAction('state');
+    const errorAction = room.makeAction('error');
+
+    let hostPeerId = null;
+
+    function announceTo(target = null) {
+        helloAction.send({ clientId, name: playerName }, target ? { target } : undefined).catch(() => {});
+    }
+
+    room.onPeerJoin(({ peerId }) => {
+        if (!hostPeerId) {
+            announceTo(peerId);
+        }
+    }, { replay: true });
+
+    stateAction.onMessage((state, { peerId }) => {
+        const firstConnect = !hostPeerId;
+        hostPeerId = peerId;
+        if (firstConnect) {
+            onStatus?.(`Connected to room ${roomCode}.`);
+        }
+        onState(state);
+    });
+
+    errorAction.onMessage(data => {
+        if (data?.message) onError?.(data.message);
+    });
+
+    room.onPeerLeave(({ peerId }) => {
+        if (peerId === hostPeerId) {
+            hostPeerId = null;
+            onStatus?.('Host disconnected — waiting for host to return…');
+        }
+    });
+
+    onStatus?.(`Connecting to room ${roomCode} via WebRTC…`);
+    room.ready
+        .then(() => announceTo())
+        .catch(err => onError?.(err.message || 'Failed to connect to signaling relays.'));
+
+    return {
+        role: 'guest',
+        roomCode,
+        clientId,
+        submitPick(cardUid) {
+            if (!hostPeerId) {
+                onError?.('Not connected to the host yet.');
+                return { ok: false };
+            }
+            pickAction.send({ clientId, cardUid }, { target: hostPeerId }).catch(err => {
+                onError?.(`Failed to send pick: ${err.message}`);
+            });
+            return { ok: true };
+        },
+        async leave() {
+            await room.leave();
+        }
+    };
+}
