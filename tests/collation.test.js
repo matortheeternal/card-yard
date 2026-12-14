@@ -21,6 +21,7 @@ function draw(collator, count, random) {
 
 test('sheet collation draws each card weight times per pass through the sheet', () => {
     const slot = {
+        count: 1,
         collation: 'sheet',
         pools: [
             { weight: 2, size: 3, cardIds: [1, 2, 3] },
@@ -96,4 +97,67 @@ test('pack generator fills each slot with its count, in slot order', () => {
     assert.ok(pack.slice(0, 3).every(id => id <= 5));
     assert.ok([6, 7].includes(pack[3]));
     assert.equal(new Set(pack.slice(0, 3)).size, 3);
+});
+
+function hasDuplicate(values) {
+    return new Set(values).size !== values.length;
+}
+
+function runSlot(count, groups, firstId = 1) {
+    let nextId = firstId;
+    const identities = groups.map((size, index) => ({
+        colorIdentity: String(index),
+        size,
+        cardIds: Array.from({ length: size }, () => nextId++)
+    }));
+    const size = groups.reduce((total, groupSize) => total + groupSize, 0);
+    return {
+        count,
+        collation: 'runs',
+        pools: [{
+            weight: 1,
+            size,
+            cardIds: identities.flatMap(identity => identity.cardIds),
+            runBuckets: [{ colorCount: 1, size, identities }]
+        }]
+    };
+}
+
+test('runs collation never repeats a card within a pack across reshuffles', () => {
+    // Unequal group sizes bunch a group's picks where its cycle wraps; this
+    // layout (TPA's mono-color uncommons) used to give duplicate packs.
+    const slots = [
+        runSlot(4, [19, 18, 18, 18, 18]),
+        runSlot(10, [19, 19, 19, 19, 19, 2, 2, 2, 1], 1000)
+    ];
+    for (let seed = 1; seed <= 5; seed++) {
+        const generator = new PackGenerator(slots, seededRandom(seed));
+        for (let i = 0; i < 4000; i++)
+            assert.equal(hasDuplicate(generator.nextPack()), false);
+    }
+});
+
+test('sheet collation never repeats a card within a pack across reshuffles', () => {
+    const slot = {
+        count: 3,
+        collation: 'sheet',
+        pools: [{ weight: 1, size: 7, cardIds: [1, 2, 3, 4, 5, 6, 7] }]
+    };
+    const generator = new PackGenerator([slot], seededRandom(9));
+    for (let i = 0; i < 4000; i++)
+        assert.equal(hasDuplicate(generator.nextPack()), false);
+});
+
+test('reshuffles keep every card dealt once per pass', () => {
+    const slot = {
+        count: 4,
+        collation: 'sheet',
+        pools: [{ weight: 1, size: 9, cardIds: [1, 2, 3, 4, 5, 6, 7, 8, 9] }]
+    };
+    const random = seededRandom(13);
+    const collator = createSlotCollator(slot, random);
+    for (let pass = 0; pass < 200; pass++) {
+        const dealt = draw(collator, 9, random).sort((a, b) => a - b);
+        assert.deepEqual(dealt, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    }
 });

@@ -17,13 +17,37 @@ function shuffle(values, random) {
     return values;
 }
 
-function createLeafCollator(source, random) {
+// `window` is how many cards a reshuffle keeps away from the cards just dealt:
+// one less than the most times this leaf can be drawn in a single pack, so a
+// pass boundary can't put the same card in a pack twice.
+function createLeafCollator(source, random, window = 0) {
     return {
         kind: 'leaf',
         source,
+        window: Number.isFinite(window)
+            ? Math.max(0, Math.min(window, Math.floor(source.length / 2)))
+            : 0,
         order: shuffle(source.slice(), random),
         cursor: 0
     };
+}
+
+// Shuffles the next pass in two pieces. The leading piece holds `window`
+// cards drawn only from cards not among the last `window` dealt; the
+// trailing piece is everything else, shuffled. Every order that keeps the
+// recently dealt cards out of the leading piece is equally likely.
+function reshuffle(collator, random) {
+    const { source, order, window } = collator;
+    if (window === 0) return shuffle(source.slice(), random);
+    const recent = new Set(order.slice(-window));
+    const fresh = [];
+    const held = [];
+    for (const cardId of source)
+        (recent.has(cardId) ? held : fresh).push(cardId);
+    shuffle(fresh, random);
+    const leading = fresh.slice(0, window);
+    const trailing = shuffle(fresh.slice(window).concat(held), random);
+    return leading.concat(trailing);
 }
 
 function createWeightedCollator(children, random) {
@@ -38,7 +62,7 @@ function createWeightedCollator(children, random) {
 function nextLeafCard(collator, random) {
     if (collator.source.length === 0) return null;
     if (collator.cursor >= collator.order.length) {
-        collator.order = shuffle(collator.source.slice(), random);
+        collator.order = reshuffle(collator, random);
         collator.cursor = 0;
     }
     return collator.order[collator.cursor++];
@@ -64,13 +88,26 @@ export function nextCard(collator, random = Math.random) {
         : nextWeightedCard(collator, random);
 }
 
-function createRunPoolCollator(pool, random) {
+// Window for a run leaf: a leaf with share s of the slot is drawn at most
+// ceil(count * s) + 1 times per pack, so keep ceil(count * s) cards apart.
+function runLeafWindow(count, share) {
+    return Math.min(count - 1, Math.ceil(count * share));
+}
+
+function createRunPoolCollator(pool, slot, totalWeight, random) {
     const colorCountChildren = pool.runBuckets.map(colorCountBucket => ({
         weight: colorCountBucket.size,
         collator: createWeightedCollator(
             colorCountBucket.identities.map(identityBucket => ({
                 weight: identityBucket.size,
-                collator: createLeafCollator(identityBucket.cardIds, random)
+                collator: createLeafCollator(
+                    identityBucket.cardIds,
+                    random,
+                    runLeafWindow(
+                        slot.count,
+                        pool.weight * identityBucket.size / totalWeight
+                    )
+                )
             })),
             random
         )
@@ -79,9 +116,13 @@ function createRunPoolCollator(pool, random) {
 }
 
 function createRunsCollator(slot, random) {
+    const totalWeight = slot.pools.reduce(
+        (total, pool) => total + pool.weight * pool.size,
+        0
+    );
     const poolChildren = slot.pools.map(pool => ({
         weight: pool.weight * pool.size,
-        collator: createRunPoolCollator(pool, random)
+        collator: createRunPoolCollator(pool, slot, totalWeight, random)
     }));
     return createWeightedCollator(poolChildren, random);
 }
@@ -91,7 +132,7 @@ function createSheetCollator(slot, random) {
     for (const pool of slot.pools)
         for (let i = 0; i < pool.weight; i++)
             sheet.push(...pool.cardIds);
-    return createLeafCollator(sheet, random);
+    return createLeafCollator(sheet, random, slot.count - 1);
 }
 
 export function createSlotCollator(slot, random = Math.random) {
