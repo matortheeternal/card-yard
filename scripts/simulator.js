@@ -63,24 +63,45 @@ function simulatePack(setCode) {
     return { pack, imageExportPath: setData.imageExportPath };
 }
 
+function getThumbnailUrl(fullImageUrl, width) {
+    return [
+        'https://wsrv.nl/?url=',
+        encodeURIComponent(fullImageUrl),
+        '&w=',
+        width.toString(),
+        '&output=webp'
+    ].join('');
+}
+
+function getThumbnailSettings(container) {
+    return {
+        enabled: container.dataset.thumbnailsEnabled === 'true',
+        width: parseInt(container.dataset.thumbnailWidth, 10) || 300
+    };
+}
+
 function renderPack(packData) {
     const resultsContainer = document.getElementById('pack-results');
     resultsContainer.innerHTML = '';
 
     const { pack, imageExportPath } = packData;
+    const thumbnails = getThumbnailSettings(resultsContainer);
 
     pack.forEach(card => {
         const cardLink = document.createElement('a');
         cardLink.className = 'card-grid-item';
         cardLink.href = `sets/${document.getElementById('set-select').value}/cards/${card.slug}`;
 
+        const fullImageUrl = `${imageExportPath}${card.image}`;
         const img = document.createElement('img');
         img.className = 'card-grid-image';
-        img.src = `${imageExportPath}${card.image}`;
+        img.src = thumbnails.enabled
+            ? getThumbnailUrl(fullImageUrl, thumbnails.width)
+            : fullImageUrl;
         img.alt = card.name;
         img.loading = 'lazy';
 
-        cardLink.dataset.imageFull = `${imageExportPath}${card.image}`;
+        cardLink.dataset.imageFull = fullImageUrl;
 
         cardLink.appendChild(img);
         resultsContainer.appendChild(cardLink);

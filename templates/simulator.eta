@@ -46,7 +46,9 @@
         </header>
 
         <section class="card-grid-section">
-            <div class="card-grid" id="pack-results">
+            <div class="card-grid" id="pack-results"
+                 data-thumbnails-enabled="<%= it.site.thumbnails?.enabled ? 'true' : 'false' %>"
+                 data-thumbnail-width="<%= it.site.thumbnails?.width || 300 %>">
                 <!-- Pack results will appear here -->
             </div>
         </section>
@@ -55,6 +57,10 @@
             <img class="card-zoom-image" id="card-zoom-image" alt="" />
         </div>
     </main>
+
+    <div class="zoom-hint" id="zoom-hint">
+        <kbd>Shift</kbd> + hover to zoom &nbsp;·&nbsp; scroll to resize
+    </div>
 
     <%~ include('footer') %>
 </body>
