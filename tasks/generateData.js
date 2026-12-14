@@ -34,3 +34,29 @@ export function generateSetManifest(sets) {
         JSON.stringify(setData)
     );
 }
+
+function getFrontImagePath(card) {
+    const front = card.imageExports?.front;
+    if (!front) return null;
+    if (typeof front === 'string') return front;
+    if (!front.filePath) return null;
+    return front.hash ? `${front.filePath}?h=${front.hash}` : front.filePath;
+}
+
+export function generateSimulatorData(sets) {
+    const setData = sets.map(s => ({
+        code: s.setCode,
+        imageExportPath: s.imageExportPath,
+        cards: (s.cards ?? []).map(c => ({
+            name: c.front?.name,
+            rarity: c.front?.rarity,
+            superType: c.front?.superType,
+            image: getFrontImagePath(c),
+            slug: c.slug
+        }))
+    }));
+    writeFile(
+        path.join(PATHS.dist, 'simulator-data.json'),
+        JSON.stringify(setData)
+    );
+}

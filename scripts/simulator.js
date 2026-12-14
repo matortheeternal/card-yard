@@ -6,6 +6,8 @@ const zoom = new CardZoom();
 async function loadSimulatorData() {
     try {
         const response = await fetch('simulator-data.json');
+        if (!response.ok)
+            throw new Error(`HTTP ${response.status} fetching simulator-data.json`);
         simulatorData = await response.json();
     } catch (error) {
         console.error('Failed to load simulator data:', error);
@@ -26,7 +28,7 @@ function groupCardsByRarity(cards) {
     const uncommons = [];
     const rares = [];
     for (const card of cards) {
-        const rarity = card.rarity.toLowerCase();
+        const rarity = (card.rarity || '').toLowerCase();
         if (rarity === 'common') commons.push(card);
         if (rarity === 'uncommon') uncommons.push(card);
         if (rarity === 'rare' || rarity === 'mythic')
@@ -70,7 +72,7 @@ function renderPack(packData) {
     pack.forEach(card => {
         const cardLink = document.createElement('a');
         cardLink.className = 'card-grid-item';
-        cardLink.href = `sets/${document.getElementById('set-select').value}/${card.slug}`;
+        cardLink.href = `sets/${document.getElementById('set-select').value}/cards/${card.slug}`;
 
         const img = document.createElement('img');
         img.className = 'card-grid-image';

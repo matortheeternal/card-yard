@@ -6,7 +6,7 @@ import {
 } from './helpers.js';
 import { renderFlavorText, renderOracleText } from './renderCardText.js';
 import { transformCardData } from './transformCardData.js';
-import { generateSearchIndex, generateSetManifest } from './generateData.js';
+import { generateSearchIndex, generateSetManifest, generateSimulatorData } from './generateData.js';
 import { renderMarkdownTemplate } from './renderMarkdown.js';
 
 function buildSetCardPages(siteConfig, set) {
@@ -126,6 +126,7 @@ export async function buildPages(config, sets) {
     transformCardData(sets);
     generateSearchIndex(config, sets);
     generateSetManifest(sets);
+    generateSimulatorData(sets);
     buildIndex(config, sets);
     buildSetsIndexPage(config, sets);
     await buildSetPages(config, sets);
