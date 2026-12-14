@@ -62,6 +62,27 @@ function getThumbnailSettings(container) {
     };
 }
 
+// Shows a skeleton placeholder in the card slot until its image has loaded
+// and decoded, then reveals the image with a fade/zoom-in.
+function deferUntilLoaded(cardLink, img) {
+    cardLink.classList.add('is-loading');
+
+    const reveal = () => {
+        cardLink.classList.remove('is-loading');
+        cardLink.classList.add('is-loaded');
+    };
+
+    img.addEventListener('load', () => {
+        img.decode().catch(() => {}).then(reveal);
+    }, { once: true });
+
+    img.addEventListener('error', () => {
+        cardLink.classList.remove('is-loading');
+        cardLink.classList.add('is-error');
+        cardLink.dataset.cardName = img.alt;
+    }, { once: true });
+}
+
 function renderPack(packData) {
     const resultsContainer = document.getElementById('pack-results');
     resultsContainer.innerHTML = '';
@@ -77,11 +98,12 @@ function renderPack(packData) {
         const fullImageUrl = `${imageExportPath}${card.image}`;
         const img = document.createElement('img');
         img.className = 'card-grid-image';
+        img.alt = card.name;
+        img.loading = 'lazy';
+        deferUntilLoaded(cardLink, img);
         img.src = thumbnails.enabled
             ? getThumbnailUrl(fullImageUrl, thumbnails.width)
             : fullImageUrl;
-        img.alt = card.name;
-        img.loading = 'lazy';
 
         cardLink.dataset.imageFull = fullImageUrl;
 
