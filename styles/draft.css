@@ -6,10 +6,6 @@
     padding-bottom: 3rem;
 }
 
-.draft-page [hidden] {
-    display: none !important;
-}
-
 .draft-page .set-header-controls {
     gap: 0.5rem;
 }

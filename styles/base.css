@@ -32,6 +32,10 @@
     padding: 0;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 html {
     font-size: 21px;
     scroll-behavior: smooth;
@@ -73,6 +77,13 @@ select {
     cursor: pointer;
     transition: border-color 0.15s ease;
     appearance: auto;
+}
+
+/* Some Firefox versions render the option popup with a native (light)
+   background while inheriting the select's light text color. */
+select option,
+select optgroup {
+    color: initial;
 }
 
 select:hover,
