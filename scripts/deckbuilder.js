@@ -1,5 +1,5 @@
 import { SearchEngine } from './search/SearchEngine.js';
-import { CardZoom } from './CardZoom.js';
+import { CardTile } from './components/CardTile.js';
 import { DEFAULT_THUMBNAIL_WIDTH, getDisplayImageUrl } from './components/thumbnails.js';
 import {
     WUBRG_BASICS,
@@ -41,7 +41,6 @@ import {
 // ============================================================
 
 const searchEngine = new SearchEngine();
-let cardZoom = null;
 let allCards = [];
 let cardLookup = new Map();
 let thumbnailWidth = null;
@@ -686,10 +685,19 @@ function renderWorkspace() {
 
 function setCardPreview(card) {
     if (!card) return;
-    el.previewCard.replaceChildren(createCardVisualNode(card, true));
+    const fullImageUrl = !card.isSyntheticBasic ? getCardImageUrl(card, true) : null;
+    const name = card.front?.name || card.baseName || '';
+
+    if (fullImageUrl) {
+        el.previewCard.replaceChildren(CardTile.create({
+            image: fullImageUrl,
+            name
+        }));
+    } else {
+        el.previewCard.replaceChildren(createCardVisualNode(card, false));
+    }
 
     const href = getCardHref(card);
-    const name = card.front?.name || card.baseName || '';
     const type = card.front?.superType || '';
     el.previewMeta.innerHTML = '';
 
@@ -1722,7 +1730,6 @@ async function loadCatalog() {
 
 document.addEventListener('DOMContentLoaded', async () => {
     cacheElements();
-    cardZoom = new CardZoom();
     bindEvents();
 
     try {

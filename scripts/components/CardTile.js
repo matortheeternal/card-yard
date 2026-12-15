@@ -43,9 +43,9 @@ function getThumbnailWidth() {
 export class CardTile extends HTMLElement {
     static observedAttributes = ['href', 'image', 'name'];
 
-    static create({ href, image, name, data = {} }) {
+    static create({ href = '', image, name, data = {} }) {
         const tile = document.createElement(TAG_NAME);
-        tile.setAttribute('href', href);
+        if (href) tile.setAttribute('href', href);
         tile.setAttribute('image', image);
         tile.setAttribute('name', name);
         Object.assign(tile.dataset, data);
@@ -78,17 +78,20 @@ export class CardTile extends HTMLElement {
     render() {
         this.rendered = true;
 
-        const link = document.createElement('a');
-        link.className = 'card-tile-link';
-        link.href = this.href;
-
         const img = document.createElement('img');
         img.className = 'card-tile-image';
         img.alt = this.cardName;
         img.loading = 'lazy';
 
-        link.append(img);
-        this.replaceChildren(link);
+        if (this.href) {
+            const link = document.createElement('a');
+            link.className = 'card-tile-link';
+            link.href = this.href;
+            link.append(img);
+            this.replaceChildren(link);
+        } else {
+            this.replaceChildren(img);
+        }
 
         this.watchImage(img);
         img.src = this.displayImage;

@@ -247,19 +247,17 @@ function updateRoomHeader(roomCode, { isLocal = false } = {}) {
 
 function createDraftTile(setData, card, { clickable = false, uid = null } = {}) {
     const tile = CardTile.create({
-        href: `sets/${setData.code}/cards/${card.slug}`,
+        href: clickable ? '' : `sets/${setData.code}/cards/${card.slug}`,
         image: `${setData.imageExportPath}${card.image}`,
         name: card.name
     });
 
     if (clickable && uid) {
         tile.dataset.uid = uid;
-        tile.addEventListener('click', event => {
-            event.preventDefault();
+        tile.addEventListener('click', () => {
             selectCard(uid);
         });
-        tile.addEventListener('dblclick', event => {
-            event.preventDefault();
+        tile.addEventListener('dblclick', () => {
             selectCard(uid);
             confirmPick();
         });
