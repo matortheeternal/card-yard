@@ -43,10 +43,13 @@
                     </select>
                 </label>
                 <button id="open-pack-btn" style="cursor: pointer; background: var(--color-accent); color: #000; border: none; padding: 0.5rem 1rem; border-radius: 4px; font-weight: bold;">Open Pack</button>
+                <button id="open-sealed-btn" style="cursor: pointer; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border); padding: 0.5rem 1rem; border-radius: 4px; font-weight: bold;">Sealed Pool (6 Packs)</button>
+                <button id="build-sealed-deck-btn" hidden style="cursor: pointer; background: var(--color-accent); color: #000; border: none; padding: 0.5rem 1rem; border-radius: 4px; font-weight: bold;">Build Deck →</button>
             </div>
         </header>
 
         <section class="card-grid-section">
+            <p id="pool-summary" style="color: var(--color-text-muted); font-size: 0.78rem; margin-bottom: 0.75rem;" hidden></p>
             <div class="card-grid" id="pack-results">
                 <!-- Pack results will appear here -->
             </div>
