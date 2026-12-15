@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deckbuilder — <%= it.site.title %></title>
+    <meta name="description" content="Build, tune, and share Constructed and Limited decks in your browser.">
+    <base href="<%= it.site.baseUrl %>/">
+
+    <meta property="og:title" content="Deckbuilder — <%= it.site.title %>">
+    <meta property="og:description" content="Build, tune, and share Constructed and Limited decks in your browser.">
+    <meta property="og:image" content="<%= it.site.baseUrl %>/resources/logo.png">
+    <meta property="og:url" content="<%= it.site.baseUrl %>/deckbuilder">
+    <meta property="og:type" content="website">
+
+    <link rel="icon" href="resources/favicon.ico">
+    <link rel="stylesheet" href="styles/base.css">
+    <link rel="stylesheet" href="styles/components.css">
+    <link rel="stylesheet" href="styles/set.css">
+    <link rel="stylesheet" href="styles/deckbuilder.css">
+    <%~ include('cardTileHead') %>
+
+    <script type="module" src="scripts/main.js"></script>
+    <script type="module" src="scripts/deckbuilder.js"></script>
+</head>
+<body>
+    <%~ include('header') %>
+
+    <main class="db-page">
+        <!-- Toast / Status Notification -->
+        <div class="db-toast" id="db-toast" role="status" aria-live="polite" hidden></div>
+
+        <!-- ================================================================
+             VIEW 1: MY DECKS HUB
+             ================================================================ -->
+        <section id="view-hub" class="db-hub">
+            <header class="set-header db-hub-header">
+                <div class="set-header-meta">
+                    <h1 class="set-header-name">Deckbuilder</h1>
+                    <p class="set-header-details">Local-first Constructed &amp; Limited deckbuilder with instant share links</p>
+                </div>
+                <div class="db-hub-actions">
+                    <button type="button" class="db-btn db-btn-primary" id="hub-new-constructed-btn">+ New Constructed</button>
+                    <button type="button" class="db-btn db-btn-secondary" id="hub-new-commander-btn">+ New Commander</button>
+                    <button type="button" class="db-btn db-btn-secondary" id="hub-import-btn">Import Deck</button>
+                </div>
+            </header>
+
+            <div class="db-hub-empty" id="hub-empty" hidden>
+                <h2>No saved decks yet</h2>
+                <p>Start a Constructed or Commander deck above, import a list (.txt or .cod), or launch a Draft / Sealed pool to build in Limited mode.</p>
+                <div class="db-hub-empty-links">
+                    <a class="db-btn db-btn-secondary" href="draft">Go to Draft</a>
+                    <a class="db-btn db-btn-secondary" href="simulator">Open Sealed Pool</a>
+                </div>
+            </div>
+
+            <div class="db-deck-grid" id="hub-deck-grid"></div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 2: DECK WORKSPACE (CONSTRUCTED + LIMITED + READ-ONLY VIEW)
+             ================================================================ -->
+        <section id="view-workspace" class="db-workspace" hidden>
+            <!-- Shared Read-Only Banner -->
+            <div class="db-shared-banner" id="db-shared-banner" hidden>
+                <div class="db-shared-banner-text">
+                    <strong>Viewing Shared Deck</strong>
+                    <span>This is a read-only link. Save a copy to your browser to edit and auto-save changes.</span>
+                </div>
+                <button type="button" class="db-btn db-btn-primary" id="db-clone-shared-btn">Clone to My Decks</button>
+            </div>
+
+            <!-- Workspace Header -->
+            <header class="db-header">
+                <div class="db-header-left">
+                    <button type="button" class="db-btn db-btn-ghost db-back-btn" id="db-back-btn" title="Back to My Decks">← My Decks</button>
+                    <div class="db-title-group">
+                        <input type="text" class="db-title-input" id="db-title-input" maxlength="80" placeholder="Untitled Deck" aria-label="Deck Name">
+                        <div class="db-meta-row">
+                            <span class="db-identity-pips" id="db-identity-pips"></span>
+                            <select class="db-compact-select" id="db-format-select" aria-label="Format">
+                                <option value="constructed">60-Card Constructed</option>
+                                <option value="commander">Commander (100)</option>
+                                <option value="limited">40-Card Limited</option>
+                                <option value="custom">Custom</option>
+                            </select>
+                            <span class="db-count-badge" id="db-count-badge">0 cards</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="db-header-right">
+                    <div class="db-mode-toggle" id="db-mode-toggle" role="group" aria-label="Workspace mode">
+                        <button type="button" class="db-seg-btn" data-mode="constructed" id="db-mode-constructed">Constructed</button>
+                        <button type="button" class="db-seg-btn" data-mode="limited" id="db-mode-limited">Limited</button>
+                    </div>
+
+                    <button type="button" class="db-btn db-btn-secondary" id="db-playtest-btn">Sample Hand</button>
+                    <button type="button" class="db-btn db-btn-secondary" id="db-io-btn">Import / Export</button>
+                    <button type="button" class="db-btn db-btn-primary" id="db-share-btn">Share Link</button>
+                </div>
+            </header>
+
+            <!-- ============================================================
+                 CONSTRUCTED MODE (MOXFIELD-INSPIRED)
+                 ============================================================ -->
+            <div id="workspace-constructed" class="db-constructed" hidden>
+                <!-- Quick-Add Bar + View Controls -->
+                <div class="db-toolbar">
+                    <div class="db-quickadd-wrap" id="db-quickadd-wrap">
+                        <div class="db-quickadd-box">
+                            <input
+                                type="text"
+                                id="db-quickadd-input"
+                                class="db-quickadd-input"
+                                placeholder="+ Add card by name… (Enter = add, Shift+Enter = sideboard)"
+                                autocomplete="off"
+                            >
+                            <select id="db-quickadd-zone" class="db-quickadd-zone" aria-label="Target zone">
+                                <option value="main">Mainboard</option>
+                                <option value="side">Sideboard</option>
+                                <option value="commander">Commander</option>
+                                <option value="considering">Considering</option>
+                            </select>
+                            <div class="db-autocomplete-list" id="db-autocomplete-list" hidden></div>
+                        </div>
+                        <button type="button" class="db-btn db-btn-secondary" id="db-browse-toggle-btn">Browse Cards</button>
+                    </div>
+
+                    <div class="db-view-controls">
+                        <label class="db-inline-control">
+                            <span>View</span>
+                            <select id="db-view-select">
+                                <option value="text">Text</option>
+                                <option value="stacks">Stacks</option>
+                                <option value="grid">Grid</option>
+                            </select>
+                        </label>
+                        <label class="db-inline-control">
+                            <span>Group</span>
+                            <select id="db-group-select">
+                                <option value="type">Type</option>
+                                <option value="cmc">Mana Value</option>
+                                <option value="color">Color</option>
+                                <option value="rarity">Rarity</option>
+                            </select>
+                        </label>
+                        <label class="db-inline-control">
+                            <span>Sort</span>
+                            <select id="db-sort-select">
+                                <option value="cmc">Mana Value</option>
+                                <option value="name">Name</option>
+                                <option value="color">Color</option>
+                                <option value="rarity">Rarity</option>
+                            </select>
+                        </label>
+                        <button type="button" class="db-btn db-btn-ghost" id="db-stats-toggle-btn">Stats</button>
+                    </div>
+                </div>
+
+                <!-- Slide-Out Visual Card Browser (sigil-sifter powered) -->
+                <div class="db-browser-drawer" id="db-browser-drawer" hidden>
+                    <div class="db-browser-header">
+                        <input
+                            type="text"
+                            id="db-browser-query"
+                            class="db-browser-input"
+                            placeholder="Search with syntax (e.g. c:u t:creature mv<=3)…"
+                            autocomplete="off"
+                        >
+                        <select id="db-browser-set" aria-label="Filter by set">
+                            <option value="all">All Sets</option>
+                            <% for (const set of it.sets) { %>
+                            <option value="<%= set.code %>"><%= set.name %> (<%= set.code %>)</option>
+                            <% } %>
+                        </select>
+                        <span class="db-browser-count" id="db-browser-count"></span>
+                        <button type="button" class="db-btn db-btn-ghost" id="db-browser-close-btn">Close</button>
+                    </div>
+                    <div class="db-browser-basics" id="db-browser-basics">
+                        <span class="db-browser-basics-label">Quick Basics:</span>
+                        <button type="button" class="db-basic-pill" data-basic="W">Plains</button>
+                        <button type="button" class="db-basic-pill" data-basic="U">Island</button>
+                        <button type="button" class="db-basic-pill" data-basic="B">Swamp</button>
+                        <button type="button" class="db-basic-pill" data-basic="R">Mountain</button>
+                        <button type="button" class="db-basic-pill" data-basic="G">Forest</button>
+                        <button type="button" class="db-basic-pill" data-basic="C">Wastes</button>
+                    </div>
+                    <div class="db-browser-results" id="db-browser-results"></div>
+                </div>
+
+                <!-- Collapsible Analytics Panel -->
+                <div class="db-analytics" id="db-analytics" hidden>
+                    <div class="db-analytics-curve">
+                        <div class="db-analytics-title">Mana Curve</div>
+                        <div class="db-curve-chart" id="db-curve-chart"></div>
+                    </div>
+                    <div class="db-analytics-summary" id="db-analytics-summary"></div>
+                </div>
+
+                <!-- Constructed Body: Sticky Card Preview + Multi-column Decklist -->
+                <div class="db-constructed-body">
+                    <aside class="db-preview-pane" id="db-preview-pane">
+                        <div class="db-preview-card" id="db-preview-card">
+                            <div class="db-preview-placeholder">Hover a card to preview</div>
+                        </div>
+                        <div class="db-preview-meta" id="db-preview-meta"></div>
+                    </aside>
+
+                    <div class="db-deck-canvas" id="db-deck-canvas">
+                        <!-- Commander Zone -->
+                        <div class="db-zone-section" id="db-zone-commander" data-zone="commander" hidden>
+                            <div class="db-zone-header">
+                                <h3>Commander (<span id="db-count-commander">0</span>)</h3>
+                            </div>
+                            <div class="db-zone-body" id="db-list-commander"></div>
+                        </div>
+
+                        <!-- Mainboard Zone -->
+                        <div class="db-zone-section" id="db-zone-main" data-zone="main">
+                            <div class="db-zone-header">
+                                <h3>Mainboard (<span id="db-count-main">0</span>)</h3>
+                            </div>
+                            <div class="db-zone-body db-main-columns" id="db-list-main"></div>
+                        </div>
+
+                        <!-- Sideboard Zone -->
+                        <div class="db-zone-section" id="db-zone-side" data-zone="side">
+                            <div class="db-zone-header">
+                                <h3>Sideboard (<span id="db-count-side">0</span>)</h3>
+                            </div>
+                            <div class="db-zone-body" id="db-list-side"></div>
+                        </div>
+
+                        <!-- Considering Zone -->
+                        <div class="db-zone-section" id="db-zone-considering" data-zone="considering">
+                            <div class="db-zone-header">
+                                <h3>Considering (<span id="db-count-considering">0</span>)</h3>
+                            </div>
+                            <div class="db-zone-body" id="db-list-considering"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================
+                 LIMITED MODE (MTG ARENA / DRAFTMANCER-INSPIRED)
+                 ============================================================ -->
+            <div id="workspace-limited" class="db-limited" hidden>
+                <!-- Top Pane: Mainboard Curve Columns -->
+                <div class="db-limited-deck" id="db-limited-deck" data-zone="main">
+                    <div class="db-limited-pane-header">
+                        <div class="db-limited-pane-title">
+                            <h3>Deck (<span id="lim-deck-count">0</span> / 40)</h3>
+                            <span class="db-limited-hint">Click any card to move it back to your pool</span>
+                        </div>
+                        <div class="db-limited-pane-controls">
+                            <label class="db-checkbox-label">
+                                <input type="checkbox" id="lim-split-creatures" checked>
+                                <span>Split Creatures / Non-Creatures</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="db-curve-columns" id="lim-deck-columns"></div>
+                </div>
+
+                <!-- Middle Divider Bar: Stats + Basic Lands Stepper -->
+                <div class="db-limited-divider">
+                    <div class="db-limited-stats" id="lim-stats-bar">
+                        <span class="db-stat-pill" id="lim-stat-spells">0 Spells</span>
+                        <span class="db-stat-pill" id="lim-stat-creatures">0 Creatures</span>
+                        <span class="db-stat-pill" id="lim-stat-lands">0 Lands</span>
+                        <span class="db-stat-pill" id="lim-stat-avg">Avg MV 0.0</span>
+                        <span class="db-stat-pips" id="lim-stat-pips"></span>
+                    </div>
+
+                    <div class="db-basic-stepper-bar" id="lim-basic-bar">
+                        <span class="db-basic-bar-label">Basics:</span>
+                        <div class="db-basic-steppers" id="lim-basic-steppers"></div>
+                        <button type="button" class="db-btn db-btn-primary db-btn-sm" id="lim-autolands-btn" title="Suggest basic lands to reach 40 cards based on mana pips">Auto-Lands</button>
+                    </div>
+                </div>
+
+                <!-- Bottom Pane: Draft / Sealed Pool (Sideboard) -->
+                <div class="db-limited-pool" id="db-limited-pool" data-zone="side">
+                    <div class="db-limited-pane-header">
+                        <div class="db-limited-pane-title">
+                            <h3>Pool / Sideboard (<span id="lim-pool-count">0</span>)</h3>
+                            <span class="db-limited-hint">Click any card to add it to your deck</span>
+                        </div>
+                        <div class="db-limited-pool-controls">
+                            <div class="db-color-filters" id="lim-color-filters" role="group" aria-label="Filter pool by color">
+                                <button type="button" class="db-color-filter" data-color="W" title="White">W</button>
+                                <button type="button" class="db-color-filter" data-color="U" title="Blue">U</button>
+                                <button type="button" class="db-color-filter" data-color="B" title="Black">B</button>
+                                <button type="button" class="db-color-filter" data-color="R" title="Red">R</button>
+                                <button type="button" class="db-color-filter" data-color="G" title="Green">G</button>
+                                <button type="button" class="db-color-filter" data-color="M" title="Multicolor">M</button>
+                                <button type="button" class="db-color-filter" data-color="C" title="Colorless">C</button>
+                                <button type="button" class="db-color-filter" data-color="L" title="Lands">L</button>
+                            </div>
+                            <label class="db-inline-control">
+                                <span>Sort</span>
+                                <select id="lim-pool-sort">
+                                    <option value="cmc">Mana Value</option>
+                                    <option value="color">Color</option>
+                                    <option value="rarity">Rarity</option>
+                                    <option value="name">Name</option>
+                                </select>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="db-pool-grid" id="lim-pool-grid"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================
+             MODAL: IMPORT / EXPORT
+             ================================================================ -->
+        <div class="db-modal-backdrop" id="db-io-modal" hidden>
+            <div class="db-modal" role="dialog" aria-modal="true" aria-labelledby="db-io-title">
+                <div class="db-modal-header">
+                    <h2 id="db-io-title">Import / Export Deck</h2>
+                    <button type="button" class="db-btn db-btn-ghost" id="db-io-close">✕</button>
+                </div>
+                <div class="db-modal-tabs">
+                    <button type="button" class="db-tab-btn is-active" data-tab="export" id="db-tab-export">Export</button>
+                    <button type="button" class="db-tab-btn" data-tab="import" id="db-tab-import">Import</button>
+                </div>
+
+                <div class="db-modal-body" id="db-panel-export">
+                    <div class="db-export-actions">
+                        <button type="button" class="db-btn db-btn-primary" id="db-copy-txt-btn">Copy Text (.txt)</button>
+                        <button type="button" class="db-btn db-btn-secondary" id="db-download-txt-btn">Download .txt</button>
+                        <button type="button" class="db-btn db-btn-secondary" id="db-download-cod-btn">Download Cockatrice (.cod)</button>
+                    </div>
+                    <textarea id="db-export-preview" class="db-textarea" rows="12" readonly></textarea>
+                </div>
+
+                <div class="db-modal-body" id="db-panel-import" hidden>
+                    <p class="db-modal-hint">Paste a plain-text decklist (Moxfield / Arena / MTGO) or Cockatrice XML (.cod), or choose a file.</p>
+                    <div class="db-import-file-row">
+                        <input type="file" id="db-import-file" accept=".txt,.cod,.dec,.dek,text/plain,application/xml">
+                        <input type="text" id="db-import-name" class="db-text-input" placeholder="Deck name (optional)">
+                    </div>
+                    <textarea id="db-import-textarea" class="db-textarea" rows="10" placeholder="4 Lightning Bolt&#10;2 Counterspell&#10;&#10;Sideboard&#10;2 Negate"></textarea>
+                    <div class="db-import-warning" id="db-import-warning" hidden></div>
+                    <div class="db-modal-footer">
+                        <button type="button" class="db-btn db-btn-secondary" id="db-import-replace-btn" hidden>Replace Current Deck</button>
+                        <button type="button" class="db-btn db-btn-primary" id="db-import-new-btn">Import as New Deck</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================================================================
+             MODAL: SHARE LINK
+             ================================================================ -->
+        <div class="db-modal-backdrop" id="db-share-modal" hidden>
+            <div class="db-modal" role="dialog" aria-modal="true" aria-labelledby="db-share-title">
+                <div class="db-modal-header">
+                    <h2 id="db-share-title">Share Deck</h2>
+                    <button type="button" class="db-btn db-btn-ghost" id="db-share-close">✕</button>
+                </div>
+                <p class="db-modal-hint">Share links open in read-only view with a one-click "Clone to My Decks" button. The full link is completely self-contained and never expires.</p>
+
+                <div class="db-modal-body">
+                    <label class="db-modal-hint" for="db-share-full-input">Direct Link (<span id="db-share-full-len">0</span> chars)</label>
+                    <div class="db-import-file-row">
+                        <input type="text" id="db-share-full-input" class="db-text-input" style="flex:1;" readonly>
+                        <button type="button" class="db-btn db-btn-primary" id="db-share-copy-full">Copy</button>
+                    </div>
+
+                    <div style="border-top:1px solid var(--color-border);padding-top:0.75rem;display:flex;flex-direction:column;gap:0.5rem;">
+                        <div class="db-import-file-row" style="justify-content:space-between;">
+                            <span class="db-modal-hint">Short Link (via is.gd)</span>
+                            <button type="button" class="db-btn db-btn-secondary db-btn-sm" id="db-share-shorten-btn">Generate Short Link</button>
+                        </div>
+                        <div class="db-import-file-row" id="db-share-short-row" hidden>
+                            <input type="text" id="db-share-short-input" class="db-text-input" style="flex:1;" readonly>
+                            <button type="button" class="db-btn db-btn-primary" id="db-share-copy-short">Copy</button>
+                        </div>
+                        <div class="db-import-warning" id="db-share-short-error" hidden></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================================================================
+             MODAL: SAMPLE HAND / PLAYTEST
+             ================================================================ -->
+        <div class="db-modal-backdrop" id="db-playtest-modal" hidden>
+            <div class="db-modal db-modal-wide" role="dialog" aria-modal="true" aria-labelledby="db-playtest-title">
+                <div class="db-modal-header">
+                    <h2 id="db-playtest-title">Sample Hand</h2>
+                    <button type="button" class="db-btn db-btn-ghost" id="db-playtest-close">✕</button>
+                </div>
+                <div class="db-playtest-controls">
+                    <button type="button" class="db-btn db-btn-primary" id="db-hand-new-btn">New 7-Card Hand</button>
+                    <button type="button" class="db-btn db-btn-secondary" id="db-hand-mulligan-btn">Mulligan</button>
+                    <button type="button" class="db-btn db-btn-secondary" id="db-hand-draw-btn">Draw Card</button>
+                    <span class="db-playtest-info" id="db-playtest-info"></span>
+                </div>
+                <div class="db-hand-grid" id="db-hand-grid"></div>
+            </div>
+        </div>
+    </main>
+
+    <%~ include('footer') %>
+</body>
+</html>

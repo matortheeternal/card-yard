@@ -81,11 +81,16 @@ function buildSearchPage(siteConfig, sets) {
     writeFile(path.join(PATHS.dist, 'search', 'index.html'), html);
 }
 
-function buildDeckbuilderPage(siteConfig) {
+function buildDeckbuilderPage(siteConfig, sets) {
     console.log('  Rendering deckbuilder.html');
     const html = renderTemplate('deckbuilder', {
         site: siteConfig,
+        sets: sets.map(s => ({
+            code: s.setCode,
+            name: s.title
+        }))
     });
+    ensureDir(path.join(PATHS.dist, 'deckbuilder'));
     writeFile(path.join(PATHS.dist, 'deckbuilder', 'index.html'), html);
 }
 
@@ -156,7 +161,7 @@ export async function buildPages(config, sets) {
     buildSetsIndexPage(config, sets);
     await buildSetPages(config, sets);
     buildSearchPage(config, sets);
-    buildDeckbuilderPage(config);
+    buildDeckbuilderPage(config, sets);
     buildSimulatorPage(config, sets);
     buildDraftPage(config, sets);
     buildRandomPage(config);
