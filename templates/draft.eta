@@ -53,7 +53,7 @@
             <div class="draft-setup-grid">
                 <div class="draft-panel">
                     <h2 class="draft-panel-title">Host a Draft</h2>
-                    <p class="draft-panel-desc">Create a room, share the invite link, and deal packs directly from your browser.</p>
+                    <p class="draft-panel-desc">Create a multiplayer room to invite friends, or jump straight into a solo draft against bots.</p>
 
                     <div class="draft-form">
                         <label class="draft-field">
@@ -66,7 +66,10 @@
                             </select>
                         </label>
 
-                        <button type="button" class="draft-btn draft-btn-primary" id="host-create-btn">Create Room</button>
+                        <div class="draft-form-actions">
+                            <button type="button" class="draft-btn draft-btn-primary" id="host-create-btn">Create Room</button>
+                            <button type="button" class="draft-btn draft-btn-secondary" id="host-bots-only-btn">Draft vs. Bots</button>
+                        </div>
                     </div>
                 </div>
 

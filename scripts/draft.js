@@ -4,6 +4,7 @@ import { buildDeckShareUrl } from './deckbuilder/deckCodec.js';
 import {
     createGuestSession,
     createHostSession,
+    createLocalSession,
     generateRoomCode
 } from './draft/DraftSession.js';
 
@@ -38,6 +39,7 @@ function cacheElements() {
     el.playerNameInput = document.getElementById('player-name-input');
     el.hostSetSelect = document.getElementById('host-set-select');
     el.hostCreateBtn = document.getElementById('host-create-btn');
+    el.hostBotsOnlyBtn = document.getElementById('host-bots-only-btn');
 
     el.joinCodeInput = document.getElementById('join-code-input');
     el.joinRoomBtn = document.getElementById('join-room-btn');
@@ -137,12 +139,16 @@ function showInviteView(roomCode, setCode) {
         : `You've been invited to join a draft. Enter your display name, then click Join Draft to participate.`;
 }
 
-function updateRoomHeader(roomCode) {
-    if (!roomCode) {
+function updateRoomHeader(roomCode, { isLocal = false } = {}) {
+    if (!roomCode && !isLocal) {
         el.roomHeaderControls.hidden = true;
         return;
     }
-    el.roomCodeDisplay.textContent = `Room: ${roomCode}`;
+    el.roomCodeDisplay.hidden = isLocal;
+    el.copyLinkBtn.hidden = isLocal;
+    if (roomCode) {
+        el.roomCodeDisplay.textContent = `Room: ${roomCode}`;
+    }
     el.roomHeaderControls.hidden = false;
 }
 
@@ -433,6 +439,34 @@ async function leaveCurrentSession() {
     }
 }
 
+function startSoloBotDraft() {
+    showError('');
+    const setCode = el.hostSetSelect.value;
+    if (!setCode) {
+        showError('Please select a set to draft.');
+        return;
+    }
+
+    const setData = getSetData(setCode);
+    if (!setData?.packSlots?.length) {
+        showError('This set has no pack configuration, so it cannot be drafted.');
+        return;
+    }
+
+    const playerName = getPlayerName();
+    updateRoomHeader(null, { isLocal: true });
+
+    session = createLocalSession({
+        playerName,
+        setCode,
+        autofillSeats: 8,
+        packGenerator: new PackGenerator(setData.packSlots),
+        onState: handleStateUpdate,
+        onStatus: setStatus,
+        onError: showError
+    });
+}
+
 function startHosting() {
     showError('');
     const setCode = el.hostSetSelect.value;
@@ -522,6 +556,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     el.hostCreateBtn.addEventListener('click', startHosting);
+    el.hostBotsOnlyBtn.addEventListener('click', startSoloBotDraft);
     el.joinRoomBtn.addEventListener('click', () => joinExistingRoom());
     el.joinCodeInput.addEventListener('keydown', event => {
         if (event.key === 'Enter') joinExistingRoom();
