@@ -172,6 +172,7 @@
                 <div class="draft-stage-header">
                     <h2 class="draft-panel-title">Your Drafted Pool (<span id="pool-count">0</span>)</h2>
                     <div class="draft-stage-actions">
+                        <button type="button" class="draft-btn draft-btn-primary" id="build-deck-btn" disabled>Build Deck</button>
                         <button type="button" class="draft-btn draft-btn-secondary" id="copy-deck-btn" disabled>Copy List (.txt)</button>
                         <button type="button" class="draft-btn draft-btn-secondary" id="download-cod-btn" disabled>Download Cockatrice (.cod)</button>
                     </div>

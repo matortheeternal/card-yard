@@ -1,5 +1,6 @@
 import { CardTile } from './components/CardTile.js';
 import { PackGenerator } from './simulator/collation.js';
+import { buildDeckShareUrl } from './deckbuilder/deckCodec.js';
 import {
     createGuestSession,
     createHostSession,
@@ -62,6 +63,7 @@ function cacheElements() {
 
     el.poolCount = document.getElementById('pool-count');
     el.poolGrid = document.getElementById('draft-pool-grid');
+    el.buildDeckBtn = document.getElementById('build-deck-btn');
     el.copyDeckBtn = document.getElementById('copy-deck-btn');
     el.downloadCodBtn = document.getElementById('download-cod-btn');
 }
@@ -343,6 +345,7 @@ function renderDraft(state) {
     // Render drafted pool
     el.poolCount.textContent = String(state.picks.length);
     const hasPicks = state.picks.length > 0;
+    el.buildDeckBtn.disabled = !hasPicks;
     el.copyDeckBtn.disabled = !hasPicks;
     el.downloadCodBtn.disabled = !hasPicks;
 
@@ -576,6 +579,45 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     el.leaveRoomBtn.addEventListener('click', () => {
         leaveCurrentSession();
+    });
+
+    el.buildDeckBtn.addEventListener('click', async () => {
+        if (!currentState?.picks?.length) return;
+        const setData = getSetData(currentState.setCode);
+        if (!setData) return;
+
+        const counts = new Map();
+        for (const cardId of currentState.picks) {
+            const card = getCardById(setData, cardId);
+            if (!card?.slug) continue;
+            counts.set(card.slug, (counts.get(card.slug) || 0) + 1);
+        }
+
+        const deck = {
+            name: `${currentState.setCode || 'Draft'} Draft`,
+            format: 'limited',
+            mode: 'limited',
+            setCode: currentState.setCode || '',
+            zones: {
+                commander: [],
+                main: [],
+                side: Array.from(counts.entries()).map(([slug, qty]) => ({
+                    setCode: currentState.setCode || '',
+                    slug,
+                    qty,
+                })),
+                considering: [],
+            },
+        };
+
+        try {
+            const targetBase = new URL('deckbuilder', document.baseURI).toString();
+            const url = await buildDeckShareUrl(deck, targetBase, { edit: 'new' });
+            window.open(url, '_blank', 'noopener');
+        } catch (err) {
+            console.error('Failed to open deckbuilder:', err);
+            showError('Could not open deckbuilder with drafted pool.');
+        }
     });
 
     el.copyDeckBtn.addEventListener('click', async () => {
