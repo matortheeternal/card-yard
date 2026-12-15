@@ -1,14 +1,17 @@
+const DEFAULT_PACK_COUNT = 3;
+const MAX_SEATS = 12;
+
 export class DraftEngine {
     constructor({
         setCode = '',
-        packCount = 3,
-        botCount = 0,
+        packCount = DEFAULT_PACK_COUNT,
+        autofillSeats = null,
         packGenerator = null,
         random = Math.random
     } = {}) {
         this.setCode = setCode;
-        this.packCount = Math.max(1, Math.min(6, Number(packCount) || 3));
-        this.botCount = Math.max(0, Math.min(7, Number(botCount) || 0));
+        this.packCount = Math.max(1, Math.min(6, Number(packCount) || DEFAULT_PACK_COUNT));
+        this.autofillSeats = autofillSeats === null ? null : Math.max(0, Math.min(MAX_SEATS, Number(autofillSeats) || 0));
         this.packGenerator = packGenerator;
         this.random = random;
 
@@ -16,21 +19,48 @@ export class DraftEngine {
         this.round = 0;
         this.seats = [];
         this._nextPackId = 1;
+        this._nextBotId = 1;
     }
 
     get direction() {
         return this.round % 2 === 1 ? 'left' : 'right';
     }
 
-    updateSettings({ setCode, packCount, botCount, packGenerator } = {}) {
+    get botCount() {
+        return this.seats.filter(s => s.isBot).length;
+    }
+
+    setAutofillSeats(targetSeats) {
         if (this.phase !== 'lobby')
-            return { ok: false, error: 'Cannot change settings after draft has started.' };
+            return { ok: false, error: 'Cannot change bots after draft has started.' };
 
-        if (setCode !== undefined) this.setCode = setCode;
-        if (packCount !== undefined) this.packCount = Math.max(1, Math.min(6, Number(packCount) || 1));
-        if (botCount !== undefined) this.botCount = Math.max(0, Math.min(7, Number(botCount) || 0));
-        if (packGenerator !== undefined) this.packGenerator = packGenerator;
+        this.autofillSeats = Math.max(0, Math.min(MAX_SEATS, Number(targetSeats) || 0));
+        this._syncAutofillBots();
+        return { ok: true };
+    }
 
+    addBot() {
+        if (this.phase !== 'lobby')
+            return { ok: false, error: 'Cannot add bots after draft has started.' };
+        if (this.seats.length >= MAX_SEATS)
+            return { ok: false, error: `Maximum of ${MAX_SEATS} seats reached.` };
+
+        this.autofillSeats = null;
+        this._appendBot();
+        return { ok: true };
+    }
+
+    removeBot(botId) {
+        if (this.phase !== 'lobby')
+            return { ok: false, error: 'Cannot remove bots after draft has started.' };
+
+        const index = this.seats.findIndex(s => s.id === botId && s.isBot);
+        if (index === -1)
+            return { ok: false, error: 'Bot seat not found.' };
+
+        this.autofillSeats = null;
+        this.seats.splice(index, 1);
+        this._renumberBots();
         return { ok: true };
     }
 
@@ -54,7 +84,16 @@ export class DraftEngine {
             picks: [],
             packQueue: []
         };
-        this.seats.push(seat);
+
+        // Insert humans before bots so the lobby seat list stays tidy
+        const firstBotIndex = this.seats.findIndex(s => s.isBot);
+        if (firstBotIndex === -1) {
+            this.seats.push(seat);
+        } else {
+            this.seats.splice(firstBotIndex, 0, seat);
+        }
+
+        this._syncAutofillBots();
         return { ok: true, seat, rejoined: false };
     }
 
@@ -67,9 +106,10 @@ export class DraftEngine {
 
     removePlayer(id) {
         if (this.phase !== 'lobby') return false;
-        const index = this.seats.findIndex(s => s.id === id && !s.isHost);
+        const index = this.seats.findIndex(s => s.id === id && !s.isHost && !s.isBot);
         if (index === -1) return false;
         this.seats.splice(index, 1);
+        this._syncAutofillBots();
         return true;
     }
 
@@ -80,18 +120,6 @@ export class DraftEngine {
             return { ok: false, error: 'No pack generator configured for the selected set.' };
         if (this.seats.length === 0)
             return { ok: false, error: 'At least one player is required to start.' };
-
-        for (let i = 1; i <= this.botCount; i++) {
-            this.seats.push({
-                id: `bot-${i}`,
-                name: `Bot ${i}`,
-                isHost: false,
-                isBot: true,
-                connected: true,
-                picks: [],
-                packQueue: []
-            });
-        }
 
         this.phase = 'drafting';
         this.round = 1;
@@ -144,6 +172,7 @@ export class DraftEngine {
             phase: this.phase,
             setCode: this.setCode,
             packCount: this.packCount,
+            autofillSeats: this.autofillSeats,
             botCount: this.botCount,
             round: this.round,
             direction: this.direction,
@@ -161,6 +190,43 @@ export class DraftEngine {
             queuedPackCount: seat ? seat.packQueue.length : 0,
             picks: seat ? seat.picks.slice() : []
         };
+    }
+
+    _appendBot() {
+        const id = `bot-${this._nextBotId++}`;
+        this.seats.push({
+            id,
+            name: '',
+            isHost: false,
+            isBot: true,
+            connected: true,
+            picks: [],
+            packQueue: []
+        });
+        this._renumberBots();
+    }
+
+    _renumberBots() {
+        let n = 1;
+        for (const seat of this.seats) {
+            if (seat.isBot) seat.name = `Bot ${n++}`;
+        }
+    }
+
+    _syncAutofillBots() {
+        if (this.phase !== 'lobby' || this.autofillSeats === null) return;
+        const humanCount = this.seats.filter(s => !s.isBot).length;
+        const desiredBots = Math.max(0, this.autofillSeats - humanCount);
+
+        while (this.botCount < desiredBots) {
+            this._appendBot();
+        }
+        while (this.botCount > desiredBots) {
+            const lastBotIndex = this.seats.findLastIndex(s => s.isBot);
+            if (lastBotIndex === -1) break;
+            this.seats.splice(lastBotIndex, 1);
+        }
+        this._renumberBots();
     }
 
     _nextSeatIndex(index) {

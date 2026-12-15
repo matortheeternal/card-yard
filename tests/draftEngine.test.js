@@ -18,7 +18,6 @@ describe('DraftEngine', () => {
         const engine = new DraftEngine({
             setCode: 'TST',
             packCount: 2,
-            botCount: 0,
             packGenerator: makeMockGenerator([
                 [1, 2],
                 [3, 4],
@@ -78,12 +77,14 @@ describe('DraftEngine', () => {
         const engine = new DraftEngine({
             setCode: 'TST',
             packCount: 2,
-            botCount: 3,
+            autofillSeats: 4,
             packGenerator: makeMockGenerator([[1, 2, 3, 4]]),
             random: () => 0
         });
 
         engine.addPlayer({ id: 'host', name: 'Host', isHost: true });
+        assert.equal(engine.seats.length, 4);
+        assert.equal(engine.botCount, 3);
         assert.equal(engine.start().ok, true);
 
         let picks = 0;
@@ -100,11 +101,49 @@ describe('DraftEngine', () => {
         assert.equal(engine.getSeatState('host').picks.length, 8);
     });
 
+    it('autofills bots dynamically as players join/leave and supports manual add/remove', () => {
+        const engine = new DraftEngine({
+            setCode: 'TST',
+            autofillSeats: 4,
+            packGenerator: makeMockGenerator([[1, 2]])
+        });
+
+        engine.addPlayer({ id: 'host', name: 'Host', isHost: true });
+        assert.equal(engine.seats.length, 4);
+        assert.equal(engine.botCount, 3);
+
+        // Second human joins -> replaces one bot to stay at 4 seats
+        engine.addPlayer({ id: 'p2', name: 'Guest' });
+        assert.equal(engine.seats.length, 4);
+        assert.equal(engine.botCount, 2);
+        assert.deepEqual(engine.seats.map(s => s.name), ['Host', 'Guest', 'Bot 1', 'Bot 2']);
+
+        // Second human leaves -> bot fills back in
+        engine.removePlayer('p2');
+        assert.equal(engine.seats.length, 4);
+        assert.equal(engine.botCount, 3);
+
+        // Changing autofill target adjusts bots
+        engine.setAutofillSeats(8);
+        assert.equal(engine.seats.length, 8);
+        assert.equal(engine.botCount, 7);
+
+        // Manual remove switches autofill to manual (null) and renumbers bots
+        const firstBot = engine.seats.find(s => s.isBot);
+        assert.equal(engine.removeBot(firstBot.id).ok, true);
+        assert.equal(engine.autofillSeats, null);
+        assert.equal(engine.botCount, 6);
+        assert.equal(engine.seats.find(s => s.isBot).name, 'Bot 1');
+
+        // Manual add adds a bot
+        assert.equal(engine.addBot().ok, true);
+        assert.equal(engine.botCount, 7);
+    });
+
     it('handles duplicate card IDs in the same pack via unique card uids', () => {
         const engine = new DraftEngine({
             setCode: 'TST',
             packCount: 1,
-            botCount: 0,
             packGenerator: makeMockGenerator([[7, 7]])
         });
 
@@ -125,7 +164,6 @@ describe('DraftEngine', () => {
         const engine = new DraftEngine({
             setCode: 'TST',
             packCount: 1,
-            botCount: 0,
             packGenerator: makeMockGenerator([[1, 2], [3, 4]])
         });
 

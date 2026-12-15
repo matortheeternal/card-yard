@@ -66,29 +66,6 @@
                             </select>
                         </label>
 
-                        <div class="draft-form-row">
-                            <label class="draft-field">
-                                <span>Packs per Player</span>
-                                <select id="host-packs-select">
-                                    <option value="1">1 Pack</option>
-                                    <option value="2">2 Packs</option>
-                                    <option value="3" selected>3 Packs</option>
-                                </select>
-                            </label>
-
-                            <label class="draft-field">
-                                <span>Bots</span>
-                                <select id="host-bots-select">
-                                    <option value="0">0 Bots</option>
-                                    <option value="1">1 Bot</option>
-                                    <option value="2">2 Bots</option>
-                                    <option value="3" selected>3 Bots</option>
-                                    <option value="5">5 Bots</option>
-                                    <option value="7">7 Bots</option>
-                                </select>
-                            </label>
-                        </div>
-
                         <button type="button" class="draft-btn draft-btn-primary" id="host-create-btn">Create Room</button>
                     </div>
                 </div>
@@ -117,6 +94,21 @@
                         <p class="draft-panel-desc" id="lobby-settings-summary"></p>
                     </div>
                     <button type="button" class="draft-btn draft-btn-primary" id="start-draft-btn" hidden>Start Draft</button>
+                </div>
+
+                <div class="draft-lobby-controls" id="lobby-bot-controls" hidden>
+                    <label class="set-control-label">
+                        Autofill bots up to
+                        <select id="lobby-autofill-select">
+                            <option value="0">No bots</option>
+                            <option value="2">2 Seats</option>
+                            <option value="4">4 Seats</option>
+                            <option value="6">6 Seats</option>
+                            <option value="8" selected>8 Seats</option>
+                            <option value="custom" disabled hidden>Custom</option>
+                        </select>
+                    </label>
+                    <button type="button" class="draft-btn draft-btn-secondary" id="lobby-add-bot-btn">+ Add Bot</button>
                 </div>
 
                 <ul class="draft-seat-list" id="lobby-seat-list"></ul>

@@ -29,14 +29,15 @@ function cacheElements() {
 
     el.playerNameInput = document.getElementById('player-name-input');
     el.hostSetSelect = document.getElementById('host-set-select');
-    el.hostPacksSelect = document.getElementById('host-packs-select');
-    el.hostBotsSelect = document.getElementById('host-bots-select');
     el.hostCreateBtn = document.getElementById('host-create-btn');
 
     el.joinCodeInput = document.getElementById('join-code-input');
     el.joinRoomBtn = document.getElementById('join-room-btn');
 
     el.lobbySettingsSummary = document.getElementById('lobby-settings-summary');
+    el.lobbyBotControls = document.getElementById('lobby-bot-controls');
+    el.lobbyAutofillSelect = document.getElementById('lobby-autofill-select');
+    el.lobbyAddBotBtn = document.getElementById('lobby-add-bot-btn');
     el.lobbySeatList = document.getElementById('lobby-seat-list');
     el.lobbyHint = document.getElementById('lobby-hint');
     el.startDraftBtn = document.getElementById('start-draft-btn');
@@ -157,10 +158,19 @@ function renderLobby(state) {
     el.viewLobby.hidden = false;
     el.viewDraft.hidden = true;
 
-    el.lobbySettingsSummary.textContent =
-        `Set: ${state.setCode} · ${state.packCount} pack(s) per player · ${state.botCount} bot(s)`;
+    const isHost = session?.role === 'host';
+    const humanCount = state.seats.filter(s => !s.isBot).length;
 
-    el.startDraftBtn.hidden = session?.role !== 'host';
+    el.lobbySettingsSummary.textContent =
+        `Set: ${state.setCode} · ${state.seats.length} seat(s) (${humanCount} player${humanCount === 1 ? '' : 's'}, ${state.botCount} bot${state.botCount === 1 ? '' : 's'})`;
+
+    el.startDraftBtn.hidden = !isHost;
+    el.lobbyBotControls.hidden = !isHost;
+    if (isHost) {
+        el.lobbyAutofillSelect.value = state.autofillSeats === null
+            ? 'custom'
+            : String(state.autofillSeats);
+    }
 
     el.lobbySeatList.replaceChildren(
         ...state.seats.map(seat => {
@@ -178,6 +188,24 @@ function renderLobby(state) {
                 tag.textContent = 'Host';
                 tags.append(tag);
             }
+            if (seat.isBot) {
+                const tag = document.createElement('span');
+                tag.className = 'draft-pill';
+                tag.textContent = 'Bot';
+                tags.append(tag);
+                if (isHost) {
+                    const removeBtn = document.createElement('button');
+                    removeBtn.type = 'button';
+                    removeBtn.className = 'draft-seat-remove';
+                    removeBtn.textContent = '×';
+                    removeBtn.title = `Remove ${seat.name}`;
+                    removeBtn.addEventListener('click', () => {
+                        showError('');
+                        session?.removeBot(seat.id);
+                    });
+                    tags.append(removeBtn);
+                }
+            }
             if (seat.id === state.selfSeatId) {
                 const tag = document.createElement('span');
                 tag.className = 'draft-pill';
@@ -190,8 +218,8 @@ function renderLobby(state) {
         })
     );
 
-    el.lobbyHint.textContent = session?.role === 'host'
-        ? `Share the invite link to let others join, or click Start Draft to play with ${state.seats.length} human(s) and ${state.botCount} bot(s).`
+    el.lobbyHint.textContent = isHost
+        ? 'Share the invite link to let others join, adjust bot seats above, or click Start Draft.'
         : 'Waiting for the host to start the draft…';
 }
 
@@ -380,8 +408,6 @@ function startHosting() {
 
     const roomCode = generateRoomCode();
     const playerName = getPlayerName();
-    const packCount = Number(el.hostPacksSelect.value) || 3;
-    const botCount = Number(el.hostBotsSelect.value) || 0;
 
     updateRoomHeader(roomCode);
     history.replaceState(null, '', getInviteUrl(roomCode));
@@ -390,8 +416,7 @@ function startHosting() {
         roomCode,
         playerName,
         setCode,
-        packCount,
-        botCount,
+        autofillSeats: 8,
         packGenerator: new PackGenerator(setData.packSlots),
         onState: handleStateUpdate,
         onStatus: setStatus,
@@ -460,6 +485,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     el.startDraftBtn.addEventListener('click', () => {
         showError('');
         session?.startDraft();
+    });
+
+    el.lobbyAutofillSelect.addEventListener('change', () => {
+        if (el.lobbyAutofillSelect.value === 'custom') return;
+        showError('');
+        session?.setAutofillSeats(Number(el.lobbyAutofillSelect.value));
+    });
+
+    el.lobbyAddBotBtn.addEventListener('click', () => {
+        showError('');
+        session?.addBot();
     });
 
     el.confirmPickBtn.addEventListener('click', confirmPick);

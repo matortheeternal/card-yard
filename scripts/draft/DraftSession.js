@@ -45,8 +45,7 @@ export function createHostSession({
     roomCode,
     playerName,
     setCode,
-    packCount,
-    botCount,
+    autofillSeats = 8,
     packGenerator,
     onState,
     onStatus,
@@ -55,8 +54,7 @@ export function createHostSession({
     const clientId = getClientId();
     const engine = new DraftEngine({
         setCode,
-        packCount,
-        botCount,
+        autofillSeats,
         packGenerator
     });
     engine.addPlayer({ id: clientId, name: playerName, isHost: true });
@@ -143,8 +141,26 @@ export function createHostSession({
         role: 'host',
         roomCode,
         clientId,
-        updateSettings(settings) {
-            const res = engine.updateSettings(settings);
+        setAutofillSeats(targetSeats) {
+            const res = engine.setAutofillSeats(targetSeats);
+            if (!res.ok) {
+                onError?.(res.error);
+                return res;
+            }
+            broadcastState();
+            return res;
+        },
+        addBot() {
+            const res = engine.addBot();
+            if (!res.ok) {
+                onError?.(res.error);
+                return res;
+            }
+            broadcastState();
+            return res;
+        },
+        removeBot(botId) {
+            const res = engine.removeBot(botId);
             if (!res.ok) {
                 onError?.(res.error);
                 return res;
