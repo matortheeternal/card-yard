@@ -24,8 +24,15 @@ function cacheElements() {
     el.leaveRoomBtn = document.getElementById('leave-room-btn');
 
     el.viewSetup = document.getElementById('view-setup');
+    el.viewInvite = document.getElementById('view-invite');
     el.viewLobby = document.getElementById('view-lobby');
     el.viewDraft = document.getElementById('view-draft');
+
+    el.inviteRoomCode = document.getElementById('invite-room-code');
+    el.inviteMessage = document.getElementById('invite-message');
+    el.inviteNameInput = document.getElementById('invite-name-input');
+    el.inviteJoinBtn = document.getElementById('invite-join-btn');
+    el.inviteCancelBtn = document.getElementById('invite-cancel-btn');
 
     el.playerNameInput = document.getElementById('player-name-input');
     el.hostSetSelect = document.getElementById('host-set-select');
@@ -73,10 +80,11 @@ function showError(message) {
     el.error.hidden = false;
 }
 
-function getPlayerName() {
-    const raw = el.playerNameInput.value.trim();
+function getPlayerName(input = el.playerNameInput) {
+    const raw = input.value.trim();
     const name = raw || `Player-${Math.floor(100 + Math.random() * 900)}`;
     el.playerNameInput.value = name;
+    el.inviteNameInput.value = name;
     localStorage.setItem(NAME_STORAGE_KEY, name);
     return name;
 }
@@ -85,19 +93,46 @@ function getSetData(setCode) {
     return simulatorData?.find(s => s.code === setCode) || null;
 }
 
+function getSetDisplayName(setCode) {
+    if (!setCode) return '';
+    const option = Array.from(el.hostSetSelect.options).find(o => o.value === setCode);
+    return option ? option.textContent.trim() : setCode;
+}
+
 function getCardById(setData, cardId) {
     return setData?.cards?.[cardId - 1] || null;
 }
 
-function getInviteUrl(roomCode) {
+function getInviteUrl(roomCode, setCode = '') {
     const url = new URL(window.location.href);
-    url.hash = `room=${roomCode}`;
+    const params = new URLSearchParams();
+    params.set('room', roomCode);
+    if (setCode) params.set('set', setCode);
+    url.hash = params.toString();
     return url.toString();
 }
 
-function parseRoomFromHash() {
-    const match = window.location.hash.match(/room=([A-Za-z0-9_-]+)/i);
-    return match ? match[1].toUpperCase() : '';
+function parseInviteFromHash() {
+    const raw = window.location.hash.replace(/^#/, '');
+    if (!raw) return { roomCode: '', setCode: '' };
+    const params = new URLSearchParams(raw);
+    return {
+        roomCode: (params.get('room') || '').trim().toUpperCase(),
+        setCode: (params.get('set') || '').trim().toUpperCase()
+    };
+}
+
+function showInviteView(roomCode, setCode) {
+    el.viewSetup.hidden = true;
+    el.viewInvite.hidden = false;
+    el.viewLobby.hidden = true;
+    el.viewDraft.hidden = true;
+
+    el.inviteRoomCode.textContent = `Room: ${roomCode}`;
+    const setLabel = getSetDisplayName(setCode);
+    el.inviteMessage.textContent = setLabel
+        ? `You've been invited to join a draft of ${setLabel}. Enter your display name, then click Join Draft to participate.`
+        : `You've been invited to join a draft. Enter your display name, then click Join Draft to participate.`;
 }
 
 function updateRoomHeader(roomCode) {
@@ -155,6 +190,7 @@ function confirmPick() {
 
 function renderLobby(state) {
     el.viewSetup.hidden = true;
+    el.viewInvite.hidden = true;
     el.viewLobby.hidden = false;
     el.viewDraft.hidden = true;
 
@@ -225,6 +261,7 @@ function renderLobby(state) {
 
 function renderDraft(state) {
     el.viewSetup.hidden = true;
+    el.viewInvite.hidden = true;
     el.viewLobby.hidden = true;
     el.viewDraft.hidden = false;
 
@@ -384,6 +421,7 @@ async function leaveCurrentSession() {
     selectedCardUid = null;
     updateRoomHeader(null);
     el.viewSetup.hidden = false;
+    el.viewInvite.hidden = true;
     el.viewLobby.hidden = true;
     el.viewDraft.hidden = true;
     setStatus('Serverless WebRTC booster draft powered by Trystero');
@@ -410,7 +448,7 @@ function startHosting() {
     const playerName = getPlayerName();
 
     updateRoomHeader(roomCode);
-    history.replaceState(null, '', getInviteUrl(roomCode));
+    history.replaceState(null, '', getInviteUrl(roomCode, setCode));
 
     session = createHostSession({
         roomCode,
@@ -424,17 +462,17 @@ function startHosting() {
     });
 }
 
-function joinExistingRoom() {
+function joinExistingRoom({ roomCode: explicitCode, setCode: explicitSet, nameInput } = {}) {
     showError('');
-    const roomCode = el.joinCodeInput.value.trim().toUpperCase();
+    const roomCode = (explicitCode || el.joinCodeInput.value).trim().toUpperCase();
     if (!roomCode) {
         showError('Please enter a room code.');
         return;
     }
 
-    const playerName = getPlayerName();
+    const playerName = getPlayerName(nameInput || el.playerNameInput);
     updateRoomHeader(roomCode);
-    history.replaceState(null, '', getInviteUrl(roomCode));
+    history.replaceState(null, '', getInviteUrl(roomCode, explicitSet || ''));
 
     session = createGuestSession({
         roomCode,
@@ -457,11 +495,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     cacheElements();
 
     const savedName = localStorage.getItem(NAME_STORAGE_KEY);
-    if (savedName) el.playerNameInput.value = savedName;
+    if (savedName) {
+        el.playerNameInput.value = savedName;
+        el.inviteNameInput.value = savedName;
+    }
 
-    const hashRoom = parseRoomFromHash();
-    if (hashRoom) {
-        el.joinCodeInput.value = hashRoom;
+    const invite = parseInviteFromHash();
+    if (invite.roomCode) {
+        el.joinCodeInput.value = invite.roomCode;
+        showInviteView(invite.roomCode, invite.setCode);
     }
 
     try {
@@ -477,9 +519,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     el.hostCreateBtn.addEventListener('click', startHosting);
-    el.joinRoomBtn.addEventListener('click', joinExistingRoom);
+    el.joinRoomBtn.addEventListener('click', () => joinExistingRoom());
     el.joinCodeInput.addEventListener('keydown', event => {
         if (event.key === 'Enter') joinExistingRoom();
+    });
+
+    el.inviteJoinBtn.addEventListener('click', () => {
+        const currentInvite = parseInviteFromHash();
+        joinExistingRoom({
+            roomCode: currentInvite.roomCode,
+            setCode: currentInvite.setCode,
+            nameInput: el.inviteNameInput
+        });
+    });
+    el.inviteNameInput.addEventListener('keydown', event => {
+        if (event.key === 'Enter') el.inviteJoinBtn.click();
+    });
+    el.inviteCancelBtn.addEventListener('click', () => {
+        el.viewInvite.hidden = true;
+        el.viewSetup.hidden = false;
+        if (window.location.hash) {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
     });
 
     el.startDraftBtn.addEventListener('click', () => {
@@ -502,13 +563,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     el.copyLinkBtn.addEventListener('click', async () => {
         if (!session) return;
+        const inviteUrl = getInviteUrl(session.roomCode, currentState?.setCode || '');
         try {
-            await navigator.clipboard.writeText(getInviteUrl(session.roomCode));
+            await navigator.clipboard.writeText(inviteUrl);
             const original = el.copyLinkBtn.textContent;
             el.copyLinkBtn.textContent = 'Copied!';
             setTimeout(() => { el.copyLinkBtn.textContent = original; }, 1500);
         } catch {
-            showError(`Copy failed — share this link: ${getInviteUrl(session.roomCode)}`);
+            showError(`Copy failed — share this link: ${inviteUrl}`);
         }
     });
 

@@ -29,7 +29,7 @@
     <main class="set-page draft-page">
         <header class="set-header">
             <div class="set-header-meta">
-                <h1 class="set-header-name">Draft <span class="draft-badge">P2P POC</span></h1>
+                <h1 class="set-header-name">Draft</h1>
                 <p class="set-header-details" id="draft-status">Serverless WebRTC booster draft powered by Trystero</p>
             </div>
             <div class="set-header-controls" id="room-header-controls" hidden>
@@ -80,6 +80,31 @@
                             <input type="text" id="join-code-input" maxlength="12" placeholder="e.g. K9X2MP" autocomplete="off">
                         </label>
                         <button type="button" class="draft-btn draft-btn-primary" id="join-room-btn">Join Room</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- View 1b: Invite Landing (when opened with #room=...) -->
+        <section id="view-invite" class="draft-invite" hidden>
+            <div class="draft-panel draft-invite-panel">
+                <div class="draft-invite-header">
+                    <h2 class="draft-panel-title">You've Been Invited</h2>
+                    <span class="set-header-code" id="invite-room-code"></span>
+                </div>
+                <p class="draft-invite-message" id="invite-message"></p>
+                <p class="draft-invite-note">
+                    Note: This draft simulator uses peer-to-peer (P2P) WebRTC networking—your IP address may be visible to other participants in the room. Please play fair and responsibly!
+                </p>
+
+                <div class="draft-form draft-invite-form">
+                    <label class="draft-field">
+                        <span>Display Name</span>
+                        <input type="text" id="invite-name-input" maxlength="24" placeholder="Planeswalker">
+                    </label>
+                    <div class="draft-invite-actions">
+                        <button type="button" class="draft-btn draft-btn-primary" id="invite-join-btn">Join Draft</button>
+                        <button type="button" class="draft-btn draft-btn-ghost" id="invite-cancel-btn">Host a draft instead</button>
                     </div>
                 </div>
             </div>
