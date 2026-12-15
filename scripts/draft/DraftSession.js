@@ -1,5 +1,6 @@
 import { joinRoom } from 'trystero';
 import { DraftEngine } from './DraftEngine.js';
+import { createBotPicker } from './BotPicker.js';
 
 const APP_ID = `card-yard-draft-v1:${globalThis.location?.host || 'local'}`;
 const CLIENT_ID_KEY = 'card-yard-draft-client-id';
@@ -46,6 +47,7 @@ export function createLocalSession({
     setCode,
     autofillSeats = 8,
     packGenerator,
+    cards = null,
     onState,
     onStatus,
     onError
@@ -54,7 +56,8 @@ export function createLocalSession({
     const engine = new DraftEngine({
         setCode,
         autofillSeats,
-        packGenerator
+        packGenerator,
+        botPicker: createBotPicker(cards)
     });
     engine.addPlayer({ id: clientId, name: playerName, isHost: true });
 
@@ -89,6 +92,7 @@ export function createHostSession({
     setCode,
     autofillSeats = 8,
     packGenerator,
+    cards = null,
     onState,
     onStatus,
     onError
@@ -97,7 +101,8 @@ export function createHostSession({
     const engine = new DraftEngine({
         setCode,
         autofillSeats,
-        packGenerator
+        packGenerator,
+        botPicker: createBotPicker(cards)
     });
     engine.addPlayer({ id: clientId, name: playerName, isHost: true });
 

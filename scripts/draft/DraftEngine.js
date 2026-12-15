@@ -7,12 +7,14 @@ export class DraftEngine {
         packCount = DEFAULT_PACK_COUNT,
         autofillSeats = null,
         packGenerator = null,
+        botPicker = null,
         random = Math.random
     } = {}) {
         this.setCode = setCode;
         this.packCount = Math.max(1, Math.min(6, Number(packCount) || DEFAULT_PACK_COUNT));
         this.autofillSeats = autofillSeats === null ? null : Math.max(0, Math.min(MAX_SEATS, Number(autofillSeats) || 0));
         this.packGenerator = packGenerator;
+        this.botPicker = botPicker;
         this.random = random;
 
         this.phase = 'lobby'; // 'lobby' | 'drafting' | 'complete'
@@ -263,7 +265,12 @@ export class DraftEngine {
                 const pack = seat.packQueue.shift();
                 if (pack.cards.length === 0) continue;
 
-                const pickIndex = Math.floor(this.random() * pack.cards.length);
+                const rawIndex = typeof this.botPicker === 'function'
+                    ? this.botPicker(pack, seat)
+                    : Math.floor(this.random() * pack.cards.length);
+                const pickIndex = Number.isInteger(rawIndex) && rawIndex >= 0 && rawIndex < pack.cards.length
+                    ? rawIndex
+                    : 0;
                 const [picked] = pack.cards.splice(pickIndex, 1);
                 seat.picks.push(picked.cardId);
 

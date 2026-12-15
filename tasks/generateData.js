@@ -1,6 +1,7 @@
 import path from 'path';
 import { writeFile } from './helpers.js';
 import { resolvePackSlots } from './resolvePacks.js';
+import { isBasicLand, isCreature, isLand } from '../scripts/showcase/helpers.js';
 
 function buildSearchIndex(sets) {
     const cards = [];
@@ -63,7 +64,15 @@ export function generateSimulatorData(sets) {
         cards: (s.cards ?? []).map(c => ({
             name: c.front?.name,
             image: getFrontImagePath(c),
-            slug: c.slug
+            slug: c.slug,
+            rarity: c.front?.rarity?.toLowerCase() || 'common',
+            colors: c.colors || '',
+            identity: (c.front?.commanderColors || []).map(ch => ch.toUpperCase()).join(''),
+            cmc: c.front?.cmc ?? 0,
+            isCreature: isCreature(c),
+            isLand: isLand(c),
+            isBasic: isBasicLand(c),
+            ...(typeof c.rating === 'number' ? { rating: c.rating } : {})
         })),
         packSlots: resolveSimulatorPack(s)
     }));

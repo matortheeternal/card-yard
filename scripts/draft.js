@@ -461,6 +461,7 @@ function startSoloBotDraft() {
         setCode,
         autofillSeats: 8,
         packGenerator: new PackGenerator(setData.packSlots),
+        cards: setData.cards,
         onState: handleStateUpdate,
         onStatus: setStatus,
         onError: showError
@@ -493,6 +494,7 @@ function startHosting() {
         setCode,
         autofillSeats: 8,
         packGenerator: new PackGenerator(setData.packSlots),
+        cards: setData.cards,
         onState: handleStateUpdate,
         onStatus: setStatus,
         onError: showError
