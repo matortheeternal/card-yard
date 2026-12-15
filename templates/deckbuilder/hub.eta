@@ -3,7 +3,6 @@
         <header class="set-header db-hub-header">
             <div class="set-header-meta">
                 <h1 class="set-header-name">Deckbuilder</h1>
-                <p class="set-header-details">Local-first Constructed &amp; Limited deckbuilder with instant share links</p>
             </div>
             <div class="db-hub-actions">
                 <button type="button" class="db-btn db-btn-primary" id="hub-new-constructed-btn">+ New Constructed</button>
