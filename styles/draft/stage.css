@@ -1,0 +1,199 @@
+.draft-lobby-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.draft-lobby-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 0.65rem 0.85rem;
+    margin-bottom: 0.75rem;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.18);
+    border: 1px solid var(--color-border);
+}
+
+.draft-seat-remove {
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    color: var(--color-text-muted);
+    font-size: 0.7rem;
+    line-height: 1;
+    padding: 0.15rem 0.4rem;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.draft-seat-remove:hover {
+    color: #ffb3b3;
+    border-color: rgba(235, 87, 87, 0.55);
+}
+
+.draft-seat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0.75rem 0 1rem;
+}
+
+.draft-seat-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.55rem 0.85rem;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid var(--color-border);
+    font-size: 0.78rem;
+}
+
+.draft-seat-item.is-self {
+    border-color: rgba(126, 207, 126, 0.45);
+}
+
+.draft-seat-tags {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.65rem;
+    color: var(--color-text-muted);
+}
+
+.draft-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid var(--color-border);
+    font-size: 0.68rem;
+}
+
+.draft-pill-accent {
+    background: var(--color-accent-dim);
+    border-color: rgba(126, 207, 126, 0.4);
+    color: var(--color-accent);
+}
+
+.draft-hint {
+    font-size: 0.7rem;
+    color: var(--color-text-muted);
+}
+
+.draft-progress-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.draft-progress-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.draft-seat-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.draft-seat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--color-border);
+    font-size: 0.68rem;
+}
+
+.draft-seat-chip.is-self {
+    border-color: var(--color-accent);
+}
+
+.draft-seat-chip.is-offline {
+    opacity: 0.55;
+}
+
+.draft-seat-queue {
+    font-family: monospace;
+    font-size: 0.65rem;
+    padding: 0.05rem 0.35rem;
+    border-radius: 4px;
+    background: var(--color-accent-dim);
+    color: var(--color-accent);
+}
+
+.draft-stage {
+    margin-bottom: 1.5rem;
+}
+
+.draft-stage-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.9rem;
+}
+
+.draft-stage-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.draft-waiting {
+    padding: 2.5rem 1rem;
+    text-align: center;
+    border-radius: 8px;
+    border: 1px dashed var(--color-border);
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+}
+
+.draft-pack-grid ca-card {
+    cursor: pointer;
+    border-radius: 4.5% / 3.2%;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.draft-pack-grid ca-card:hover {
+    transform: translateY(-3px);
+}
+
+.draft-pack-grid ca-card.is-selected {
+    transform: translateY(-5px);
+    box-shadow: 0 0 0 3px var(--color-accent), 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+.draft-pool-section {
+    margin-top: 1.5rem;
+}
+
+.draft-pool-grid {
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.5rem;
+}
+
+@media (max-width: 900px) {
+    .draft-setup-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .draft-pool-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}

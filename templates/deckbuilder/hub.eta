@@ -1,0 +1,26 @@
+<db-hub>
+    <section id="view-hub" class="db-hub">
+        <header class="set-header db-hub-header">
+            <div class="set-header-meta">
+                <h1 class="set-header-name">Deckbuilder</h1>
+                <p class="set-header-details">Local-first Constructed &amp; Limited deckbuilder with instant share links</p>
+            </div>
+            <div class="db-hub-actions">
+                <button type="button" class="db-btn db-btn-primary" id="hub-new-constructed-btn">+ New Constructed</button>
+                <button type="button" class="db-btn db-btn-secondary" id="hub-new-commander-btn">+ New Commander</button>
+                <button type="button" class="db-btn db-btn-secondary" id="hub-import-btn">Import Deck</button>
+            </div>
+        </header>
+
+        <div class="db-hub-empty" id="hub-empty" hidden>
+            <h2>No saved decks yet</h2>
+            <p>Start a Constructed or Commander deck above, import a list (.txt or .cod), or launch a Draft / Sealed pool to build in Limited mode.</p>
+            <div class="db-hub-empty-links">
+                <a class="db-btn db-btn-secondary" href="draft">Go to Draft</a>
+                <a class="db-btn db-btn-secondary" href="simulator">Open Sealed Pool</a>
+            </div>
+        </div>
+
+        <div class="db-deck-grid" id="hub-deck-grid"></div>
+    </section>
+</db-hub>

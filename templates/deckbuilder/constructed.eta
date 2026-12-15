@@ -1,0 +1,140 @@
+<db-constructed>
+    <div id="workspace-constructed" class="db-constructed" hidden>
+        <db-card-browser>
+            <!-- Quick-Add Bar + View Controls -->
+            <div class="db-toolbar">
+                <div class="db-quickadd-wrap" id="db-quickadd-wrap">
+                    <div class="db-quickadd-box">
+                        <input
+                            type="text"
+                            id="db-quickadd-input"
+                            class="db-quickadd-input"
+                            placeholder="+ Add card by name… (Enter = add, Shift+Enter = sideboard)"
+                            autocomplete="off"
+                        >
+                        <select id="db-quickadd-zone" class="db-quickadd-zone" aria-label="Target zone">
+                            <option value="main">Mainboard</option>
+                            <option value="side">Sideboard</option>
+                            <option value="commander">Commander</option>
+                            <option value="considering">Considering</option>
+                        </select>
+                        <div class="db-autocomplete-list" id="db-autocomplete-list" hidden></div>
+                    </div>
+                    <button type="button" class="db-btn db-btn-secondary" id="db-browse-toggle-btn">Browse Cards</button>
+                </div>
+
+                <div class="db-view-controls">
+                    <label class="db-inline-control">
+                        <span>View</span>
+                        <select id="db-view-select">
+                            <option value="text">Text</option>
+                            <option value="stacks">Stacks</option>
+                            <option value="grid">Grid</option>
+                        </select>
+                    </label>
+                    <label class="db-inline-control">
+                        <span>Group</span>
+                        <select id="db-group-select">
+                            <option value="type">Type</option>
+                            <option value="cmc">Mana Value</option>
+                            <option value="color">Color</option>
+                            <option value="rarity">Rarity</option>
+                        </select>
+                    </label>
+                    <label class="db-inline-control">
+                        <span>Sort</span>
+                        <select id="db-sort-select">
+                            <option value="cmc">Mana Value</option>
+                            <option value="name">Name</option>
+                            <option value="color">Color</option>
+                            <option value="rarity">Rarity</option>
+                        </select>
+                    </label>
+                    <button type="button" class="db-btn db-btn-ghost" id="db-stats-toggle-btn">Stats</button>
+                </div>
+            </div>
+
+            <!-- Slide-Out Visual Card Browser (sigil-sifter powered) -->
+            <div class="db-browser-drawer" id="db-browser-drawer" hidden>
+                <div class="db-browser-header">
+                    <input
+                        type="text"
+                        id="db-browser-query"
+                        class="db-browser-input"
+                        placeholder="Search with syntax (e.g. c:u t:creature mv<=3)…"
+                        autocomplete="off"
+                    >
+                    <select id="db-browser-set" aria-label="Filter by set">
+                        <option value="all">All Sets</option>
+                        <% for (const set of it.sets) { %>
+                        <option value="<%= set.code %>"><%= set.name %> (<%= set.code %>)</option>
+                        <% } %>
+                    </select>
+                    <span class="db-browser-count" id="db-browser-count"></span>
+                    <button type="button" class="db-btn db-btn-ghost" id="db-browser-close-btn">Close</button>
+                </div>
+                <div class="db-browser-basics" id="db-browser-basics">
+                    <span class="db-browser-basics-label">Quick Basics:</span>
+                    <button type="button" class="db-basic-pill" data-basic="W">Plains</button>
+                    <button type="button" class="db-basic-pill" data-basic="U">Island</button>
+                    <button type="button" class="db-basic-pill" data-basic="B">Swamp</button>
+                    <button type="button" class="db-basic-pill" data-basic="R">Mountain</button>
+                    <button type="button" class="db-basic-pill" data-basic="G">Forest</button>
+                    <button type="button" class="db-basic-pill" data-basic="C">Wastes</button>
+                </div>
+                <div class="db-browser-results" id="db-browser-results"></div>
+            </div>
+        </db-card-browser>
+
+        <!-- Collapsible Analytics Panel -->
+        <db-analytics>
+            <div class="db-analytics" id="db-analytics" hidden>
+                <div class="db-analytics-curve">
+                    <div class="db-analytics-title">Mana Curve</div>
+                    <div class="db-curve-chart" id="db-curve-chart"></div>
+                </div>
+                <div class="db-analytics-summary" id="db-analytics-summary"></div>
+            </div>
+        </db-analytics>
+
+        <!-- Constructed Body: Sticky Card Preview + Multi-column Decklist -->
+        <div class="db-constructed-body">
+            <aside class="db-preview-pane" id="db-preview-pane">
+                <div class="db-preview-card" id="db-preview-card">
+                    <div class="db-preview-placeholder">Hover a card to preview</div>
+                </div>
+                <div class="db-preview-meta" id="db-preview-meta"></div>
+            </aside>
+
+            <div class="db-deck-canvas" id="db-deck-canvas">
+                <div class="db-zone-section" id="db-zone-commander" data-zone="commander" hidden>
+                    <div class="db-zone-header">
+                        <h3>Commander (<span id="db-count-commander">0</span>)</h3>
+                    </div>
+                    <div class="db-zone-body" id="db-list-commander"></div>
+                </div>
+
+                <div class="db-zone-section" id="db-zone-main" data-zone="main">
+                    <div class="db-zone-header">
+                        <h3>Mainboard (<span id="db-count-main">0</span>)</h3>
+                    </div>
+                    <div class="db-zone-body db-main-columns" id="db-list-main"></div>
+                </div>
+
+                <div class="db-zone-section" id="db-zone-side" data-zone="side">
+                    <div class="db-zone-header">
+                        <h3>Sideboard (<span id="db-count-side">0</span>)</h3>
+                    </div>
+                    <div class="db-zone-body" id="db-list-side"></div>
+                </div>
+
+                <div class="db-zone-section" id="db-zone-considering" data-zone="considering">
+                    <div class="db-zone-header">
+                        <h3>Considering (<span id="db-count-considering">0</span>)</h3>
+                    </div>
+                    <div class="db-zone-body" id="db-list-considering"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</db-constructed>

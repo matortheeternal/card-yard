@@ -1,0 +1,152 @@
+/* ---------- Modals ---------- */
+
+.db-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+.db-modal {
+    width: 100%;
+    max-width: 640px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: #171c20;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+}
+
+.db-modal-wide {
+    max-width: 980px;
+}
+
+.db-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.db-modal-header h2 {
+    font-family: var(--font-display);
+    font-size: 1rem;
+}
+
+.db-modal-tabs {
+    display: flex;
+    gap: 0.4rem;
+    border-bottom: 1px solid var(--color-border);
+    padding-bottom: 0.45rem;
+}
+
+.db-tab-btn {
+    background: transparent;
+    border: none;
+    color: var(--color-text-muted);
+    font-family: var(--font-body);
+    font-size: 0.74rem;
+    font-weight: 500;
+    padding: 0.3rem 0.75rem;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.db-tab-btn.is-active {
+    background: var(--color-accent-dim);
+    color: var(--color-accent);
+}
+
+.db-modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.db-modal-hint {
+    font-size: 0.72rem;
+    color: var(--color-text-muted);
+}
+
+.db-export-actions,
+.db-modal-footer,
+.db-import-file-row,
+.db-playtest-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.db-modal-footer {
+    justify-content: flex-end;
+}
+
+.db-import-warning {
+    font-size: 0.68rem;
+    color: #ffd08a;
+    background: rgba(255, 190, 90, 0.12);
+    border: 1px solid rgba(255, 190, 90, 0.3);
+    border-radius: 6px;
+    padding: 0.45rem 0.65rem;
+}
+
+.db-playtest-info {
+    font-size: 0.72rem;
+    color: var(--color-text-muted);
+    margin-left: auto;
+}
+
+.db-hand-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+    gap: 0.6rem;
+}
+
+.db-hand-card {
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+}
+
+.db-hand-card img {
+    width: 100%;
+    aspect-ratio: 63 / 88;
+    object-fit: cover;
+    display: block;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1024px) {
+    .db-constructed-body {
+        grid-template-columns: 1fr;
+    }
+
+    .db-preview-pane {
+        display: none;
+    }
+
+    .db-analytics {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 720px) {
+    .db-page {
+        padding: 1rem 0.85rem 2.5rem;
+    }
+
+    .db-groups-text {
+        column-count: 1;
+    }
+}

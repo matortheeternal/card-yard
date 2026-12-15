@@ -1,3 +1,9 @@
+import {
+    hydrateEngineFromSnapshot,
+    projectSeatState,
+    serializeEngine
+} from './draftSnapshot.js';
+
 const DEFAULT_PACK_COUNT = 3;
 const MAX_SEATS = 12;
 
@@ -33,29 +39,7 @@ export class DraftEngine {
     }
 
     serialize() {
-        return {
-            version: 1,
-            setCode: this.setCode,
-            packCount: this.packCount,
-            autofillSeats: this.autofillSeats,
-            phase: this.phase,
-            round: this.round,
-            nextPackId: this._nextPackId,
-            nextBotId: this._nextBotId,
-            seats: this.seats.map(s => ({
-                id: s.id,
-                name: s.name,
-                isHost: s.isHost,
-                isBot: s.isBot,
-                connected: s.connected,
-                picks: s.picks.slice(),
-                packQueue: s.packQueue.map(p => ({
-                    id: p.id,
-                    round: p.round,
-                    cards: p.cards.map(c => ({ uid: c.uid, cardId: c.cardId }))
-                }))
-            }))
-        };
+        return serializeEngine(this);
     }
 
     static fromSnapshot(snapshot, { packGenerator = null, botPicker = null, random = Math.random } = {}) {
@@ -72,32 +56,7 @@ export class DraftEngine {
             random
         });
 
-        engine.phase = ['lobby', 'drafting', 'complete'].includes(snapshot.phase)
-            ? snapshot.phase
-            : 'lobby';
-        engine.round = Number(snapshot.round) || 0;
-        engine._nextPackId = Math.max(1, Number(snapshot.nextPackId) || 1);
-        engine._nextBotId = Math.max(1, Number(snapshot.nextBotId) || 1);
-        engine.seats = snapshot.seats.map(s => ({
-            id: String(s.id),
-            name: String(s.name || 'Player'),
-            isHost: Boolean(s.isHost),
-            isBot: Boolean(s.isBot),
-            // On restore, host & bots are online; remote human peers will flip to true on reconnect.
-            connected: Boolean(s.isHost || s.isBot),
-            picks: Array.isArray(s.picks) ? s.picks.slice() : [],
-            packQueue: Array.isArray(s.packQueue)
-                ? s.packQueue.map(p => ({
-                    id: p.id,
-                    round: p.round,
-                    cards: Array.isArray(p.cards)
-                        ? p.cards.map(c => ({ uid: c.uid, cardId: c.cardId }))
-                        : []
-                }))
-                : []
-        }));
-
-        return engine;
+        return hydrateEngineFromSnapshot(engine, snapshot);
     }
 
     setAutofillSeats(targetSeats) {
@@ -229,37 +188,7 @@ export class DraftEngine {
     }
 
     getSeatState(seatId) {
-        const seat = this.seats.find(s => s.id === seatId) || null;
-        const currentPack = seat?.packQueue[0]
-            ? {
-                id: seat.packQueue[0].id,
-                round: seat.packQueue[0].round,
-                cards: seat.packQueue[0].cards.map(c => ({ uid: c.uid, cardId: c.cardId }))
-            }
-            : null;
-
-        return {
-            phase: this.phase,
-            setCode: this.setCode,
-            packCount: this.packCount,
-            autofillSeats: this.autofillSeats,
-            botCount: this.botCount,
-            round: this.round,
-            direction: this.direction,
-            selfSeatId: seat ? seat.id : null,
-            seats: this.seats.map(s => ({
-                id: s.id,
-                name: s.name,
-                isHost: s.isHost,
-                isBot: s.isBot,
-                connected: s.connected,
-                queuedPacks: s.packQueue.length,
-                pickCount: s.picks.length
-            })),
-            currentPack,
-            queuedPackCount: seat ? seat.packQueue.length : 0,
-            picks: seat ? seat.picks.slice() : []
-        };
+        return projectSeatState(this, seatId);
     }
 
     _appendBot() {

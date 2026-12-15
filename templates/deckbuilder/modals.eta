@@ -1,0 +1,90 @@
+<!-- MODAL: IMPORT / EXPORT -->
+<db-io-modal>
+    <div class="db-modal-backdrop" id="db-io-modal" hidden>
+        <div class="db-modal" role="dialog" aria-modal="true" aria-labelledby="db-io-title">
+            <div class="db-modal-header">
+                <h2 id="db-io-title">Import / Export Deck</h2>
+                <button type="button" class="db-btn db-btn-ghost" id="db-io-close">✕</button>
+            </div>
+            <div class="db-modal-tabs">
+                <button type="button" class="db-tab-btn is-active" data-tab="export" id="db-tab-export">Export</button>
+                <button type="button" class="db-tab-btn" data-tab="import" id="db-tab-import">Import</button>
+            </div>
+
+            <div class="db-modal-body" id="db-panel-export">
+                <div class="db-export-actions">
+                    <button type="button" class="db-btn db-btn-primary" id="db-copy-txt-btn">Copy Text (.txt)</button>
+                    <button type="button" class="db-btn db-btn-secondary" id="db-download-txt-btn">Download .txt</button>
+                    <button type="button" class="db-btn db-btn-secondary" id="db-download-cod-btn">Download Cockatrice (.cod)</button>
+                </div>
+                <textarea id="db-export-preview" class="db-textarea" rows="12" readonly></textarea>
+            </div>
+
+            <div class="db-modal-body" id="db-panel-import" hidden>
+                <p class="db-modal-hint">Paste a plain-text decklist (Moxfield / Arena / MTGO) or Cockatrice XML (.cod), or choose a file.</p>
+                <div class="db-import-file-row">
+                    <input type="file" id="db-import-file" accept=".txt,.cod,.dec,.dek,text/plain,application/xml">
+                    <input type="text" id="db-import-name" class="db-text-input" placeholder="Deck name (optional)">
+                </div>
+                <textarea id="db-import-textarea" class="db-textarea" rows="10" placeholder="4 Lightning Bolt&#10;2 Counterspell&#10;&#10;Sideboard&#10;2 Negate"></textarea>
+                <div class="db-import-warning" id="db-import-warning" hidden></div>
+                <div class="db-modal-footer">
+                    <button type="button" class="db-btn db-btn-secondary" id="db-import-replace-btn" hidden>Replace Current Deck</button>
+                    <button type="button" class="db-btn db-btn-primary" id="db-import-new-btn">Import as New Deck</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</db-io-modal>
+
+<!-- MODAL: SHARE LINK -->
+<db-share-modal>
+    <div class="db-modal-backdrop" id="db-share-modal" hidden>
+        <div class="db-modal" role="dialog" aria-modal="true" aria-labelledby="db-share-title">
+            <div class="db-modal-header">
+                <h2 id="db-share-title">Share Deck</h2>
+                <button type="button" class="db-btn db-btn-ghost" id="db-share-close">✕</button>
+            </div>
+            <p class="db-modal-hint">Share links open in read-only view with a one-click "Clone to My Decks" button. The full link is completely self-contained and never expires.</p>
+
+            <div class="db-modal-body">
+                <label class="db-modal-hint" for="db-share-full-input">Direct Link (<span id="db-share-full-len">0</span> chars)</label>
+                <div class="db-import-file-row">
+                    <input type="text" id="db-share-full-input" class="db-text-input" style="flex:1;" readonly>
+                    <button type="button" class="db-btn db-btn-primary" id="db-share-copy-full">Copy</button>
+                </div>
+
+                <div style="border-top:1px solid var(--color-border);padding-top:0.75rem;display:flex;flex-direction:column;gap:0.5rem;">
+                    <div class="db-import-file-row" style="justify-content:space-between;">
+                        <span class="db-modal-hint">Short Link (via is.gd)</span>
+                        <button type="button" class="db-btn db-btn-secondary db-btn-sm" id="db-share-shorten-btn">Generate Short Link</button>
+                    </div>
+                    <div class="db-import-file-row" id="db-share-short-row" hidden>
+                        <input type="text" id="db-share-short-input" class="db-text-input" style="flex:1;" readonly>
+                        <button type="button" class="db-btn db-btn-primary" id="db-share-copy-short">Copy</button>
+                    </div>
+                    <div class="db-import-warning" id="db-share-short-error" hidden></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</db-share-modal>
+
+<!-- MODAL: SAMPLE HAND / PLAYTEST -->
+<db-playtest-modal>
+    <div class="db-modal-backdrop" id="db-playtest-modal" hidden>
+        <div class="db-modal db-modal-wide" role="dialog" aria-modal="true" aria-labelledby="db-playtest-title">
+            <div class="db-modal-header">
+                <h2 id="db-playtest-title">Sample Hand</h2>
+                <button type="button" class="db-btn db-btn-ghost" id="db-playtest-close">✕</button>
+            </div>
+            <div class="db-playtest-controls">
+                <button type="button" class="db-btn db-btn-primary" id="db-hand-new-btn">New 7-Card Hand</button>
+                <button type="button" class="db-btn db-btn-secondary" id="db-hand-mulligan-btn">Mulligan</button>
+                <button type="button" class="db-btn db-btn-secondary" id="db-hand-draw-btn">Draw Card</button>
+                <span class="db-playtest-info" id="db-playtest-info"></span>
+            </div>
+            <div class="db-hand-grid" id="db-hand-grid"></div>
+        </div>
+    </div>
+</db-playtest-modal>

@@ -1,0 +1,248 @@
+/* ---------- Constructed Toolbar & Quick-Add ---------- */
+
+.db-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.9rem;
+}
+
+.db-quickadd-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1;
+    min-width: 280px;
+    max-width: 680px;
+}
+
+.db-quickadd-box {
+    position: relative;
+    display: flex;
+    flex: 1;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--color-border);
+    border-radius: 7px;
+}
+
+.db-quickadd-box:focus-within {
+    border-color: var(--color-accent);
+}
+
+.db-quickadd-input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-size: 0.74rem;
+    padding: 0.48rem 0.7rem;
+}
+
+.db-quickadd-input:focus {
+    outline: none;
+}
+
+.db-quickadd-zone {
+    border: none;
+    border-left: 1px solid var(--color-border);
+    border-radius: 0 6px 6px 0;
+    background: rgba(255, 255, 255, 0.04);
+    font-size: 0.68rem;
+}
+
+.db-autocomplete-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 400;
+    background: #171b1e;
+    border: 1px solid var(--color-accent);
+    border-radius: 8px;
+    max-height: 320px;
+    overflow-y: auto;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.db-ac-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.42rem 0.7rem;
+    font-size: 0.72rem;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.db-ac-item:last-child {
+    border-bottom: none;
+}
+
+.db-ac-item:hover,
+.db-ac-item.is-selected {
+    background: var(--color-accent-dim);
+}
+
+.db-ac-name {
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.db-ac-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+    color: var(--color-text-muted);
+    font-size: 0.64rem;
+}
+
+.db-view-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.db-inline-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.68rem;
+    color: var(--color-text-muted);
+}
+
+.db-inline-control select {
+    font-size: 0.68rem;
+    padding: 0.25rem 0.45rem;
+}
+
+/* ---------- Slide-Out Visual Card Browser ---------- */
+
+.db-browser-drawer {
+    background: rgba(12, 16, 18, 0.85);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 0.85rem;
+    margin-bottom: 1rem;
+}
+
+.db-browser-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+}
+
+.db-browser-input {
+    flex: 1;
+    min-width: 220px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-size: 0.74rem;
+    padding: 0.42rem 0.7rem;
+}
+
+.db-browser-input:focus {
+    outline: none;
+    border-color: var(--color-accent);
+}
+
+.db-browser-count {
+    font-size: 0.68rem;
+    color: var(--color-text-muted);
+}
+
+.db-browser-basics {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    margin-bottom: 0.7rem;
+}
+
+.db-browser-basics-label {
+    font-size: 0.66rem;
+    color: var(--color-text-muted);
+    margin-right: 0.2rem;
+}
+
+.db-basic-pill {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+    border-radius: 999px;
+    font-family: var(--font-body);
+    font-size: 0.64rem;
+    padding: 0.18rem 0.55rem;
+    cursor: pointer;
+}
+
+.db-basic-pill:hover {
+    border-color: var(--color-accent);
+    background: var(--color-accent-dim);
+}
+
+.db-browser-results {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 0.65rem;
+    max-height: 360px;
+    overflow-y: auto;
+    padding-right: 0.25rem;
+}
+
+.db-browser-tile {
+    position: relative;
+    border-radius: 8px;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--color-border);
+}
+
+.db-browser-tile:hover {
+    border-color: var(--color-accent);
+}
+
+.db-browser-tile img {
+    width: 100%;
+    aspect-ratio: 63 / 88;
+    object-fit: cover;
+    display: block;
+    cursor: pointer;
+}
+
+.db-browser-tile-actions {
+    display: flex;
+    gap: 2px;
+    background: rgba(0, 0, 0, 0.8);
+    padding: 3px;
+}
+
+.db-browser-tile-actions button {
+    flex: 1;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+    font-size: 0.6rem;
+    padding: 0.2rem 0.25rem;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.db-browser-tile-actions button:hover {
+    background: var(--color-accent);
+    color: #0b160b;
+    border-color: var(--color-accent);
+}

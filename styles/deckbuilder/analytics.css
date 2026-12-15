@@ -1,0 +1,100 @@
+/* ---------- Analytics Panel ---------- */
+
+.db-analytics {
+    display: grid;
+    grid-template-columns: minmax(260px, 1.3fr) minmax(240px, 1fr);
+    gap: 1rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.db-analytics-title {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-text-muted);
+    margin-bottom: 0.55rem;
+}
+
+.db-curve-chart {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.4rem;
+    align-items: end;
+    height: 110px;
+}
+
+.db-curve-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    height: 100%;
+    justify-content: flex-end;
+}
+
+.db-curve-count {
+    font-size: 0.62rem;
+    color: var(--color-text-muted);
+}
+
+.db-curve-bar-wrap {
+    width: 100%;
+    max-width: 34px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.db-curve-seg-noncreature {
+    background: #6da8d6;
+    width: 100%;
+}
+
+.db-curve-seg-creature {
+    background: var(--color-accent);
+    width: 100%;
+}
+
+.db-curve-label {
+    font-size: 0.64rem;
+    color: var(--color-text-muted);
+}
+
+.db-analytics-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    justify-content: center;
+    font-size: 0.72rem;
+}
+
+.db-analytics-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    align-items: center;
+}
+
+.db-analytics-legend {
+    display: flex;
+    gap: 0.8rem;
+    font-size: 0.64rem;
+    color: var(--color-text-muted);
+}
+
+.db-legend-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    margin-right: 0.25rem;
+    vertical-align: middle;
+}

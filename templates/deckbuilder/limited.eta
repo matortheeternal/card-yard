@@ -1,0 +1,69 @@
+<db-limited>
+    <div id="workspace-limited" class="db-limited" hidden>
+        <!-- Top Pane: Mainboard Curve Columns -->
+        <div class="db-limited-deck" id="db-limited-deck" data-zone="main">
+            <div class="db-limited-pane-header">
+                <div class="db-limited-pane-title">
+                    <h3>Deck (<span id="lim-deck-count">0 / 40</span>)</h3>
+                    <span class="db-limited-hint">Click any card to move it back to your pool</span>
+                </div>
+                <div class="db-limited-pane-controls">
+                    <label class="db-checkbox-label">
+                        <input type="checkbox" id="lim-split-creatures" checked>
+                        <span>Split Creatures / Non-Creatures</span>
+                    </label>
+                </div>
+            </div>
+            <div class="db-curve-columns" id="lim-deck-columns"></div>
+        </div>
+
+        <!-- Middle Divider Bar: Stats + Basic Lands Stepper -->
+        <div class="db-limited-divider">
+            <div class="db-limited-stats" id="lim-stats-bar">
+                <span class="db-stat-pill" id="lim-stat-spells">0 Spells</span>
+                <span class="db-stat-pill" id="lim-stat-creatures">0 Creatures</span>
+                <span class="db-stat-pill" id="lim-stat-lands">0 Lands</span>
+                <span class="db-stat-pill" id="lim-stat-avg">Avg MV 0.0</span>
+                <span class="db-stat-pips" id="lim-stat-pips"></span>
+            </div>
+
+            <div class="db-basic-stepper-bar" id="lim-basic-bar">
+                <span class="db-basic-bar-label">Basics:</span>
+                <div class="db-basic-steppers" id="lim-basic-steppers"></div>
+                <button type="button" class="db-btn db-btn-primary db-btn-sm" id="lim-autolands-btn" title="Suggest basic lands to reach 40 cards based on mana pips">Auto-Lands</button>
+            </div>
+        </div>
+
+        <!-- Bottom Pane: Draft / Sealed Pool (Sideboard) -->
+        <div class="db-limited-pool" id="db-limited-pool" data-zone="side">
+            <div class="db-limited-pane-header">
+                <div class="db-limited-pane-title">
+                    <h3>Pool / Sideboard (<span id="lim-pool-count">0</span>)</h3>
+                    <span class="db-limited-hint">Click any card to add it to your deck</span>
+                </div>
+                <div class="db-limited-pool-controls">
+                    <div class="db-color-filters" id="lim-color-filters" role="group" aria-label="Filter pool by color">
+                        <button type="button" class="db-color-filter" data-color="W" title="White">W</button>
+                        <button type="button" class="db-color-filter" data-color="U" title="Blue">U</button>
+                        <button type="button" class="db-color-filter" data-color="B" title="Black">B</button>
+                        <button type="button" class="db-color-filter" data-color="R" title="Red">R</button>
+                        <button type="button" class="db-color-filter" data-color="G" title="Green">G</button>
+                        <button type="button" class="db-color-filter" data-color="M" title="Multicolor">M</button>
+                        <button type="button" class="db-color-filter" data-color="C" title="Colorless">C</button>
+                        <button type="button" class="db-color-filter" data-color="L" title="Lands">L</button>
+                    </div>
+                    <label class="db-inline-control">
+                        <span>Sort</span>
+                        <select id="lim-pool-sort">
+                            <option value="cmc">Mana Value</option>
+                            <option value="color">Color</option>
+                            <option value="rarity">Rarity</option>
+                            <option value="name">Name</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+            <div class="db-pool-grid" id="lim-pool-grid"></div>
+        </div>
+    </div>
+</db-limited>
