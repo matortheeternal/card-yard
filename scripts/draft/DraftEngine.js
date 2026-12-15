@@ -32,6 +32,74 @@ export class DraftEngine {
         return this.seats.filter(s => s.isBot).length;
     }
 
+    serialize() {
+        return {
+            version: 1,
+            setCode: this.setCode,
+            packCount: this.packCount,
+            autofillSeats: this.autofillSeats,
+            phase: this.phase,
+            round: this.round,
+            nextPackId: this._nextPackId,
+            nextBotId: this._nextBotId,
+            seats: this.seats.map(s => ({
+                id: s.id,
+                name: s.name,
+                isHost: s.isHost,
+                isBot: s.isBot,
+                connected: s.connected,
+                picks: s.picks.slice(),
+                packQueue: s.packQueue.map(p => ({
+                    id: p.id,
+                    round: p.round,
+                    cards: p.cards.map(c => ({ uid: c.uid, cardId: c.cardId }))
+                }))
+            }))
+        };
+    }
+
+    static fromSnapshot(snapshot, { packGenerator = null, botPicker = null, random = Math.random } = {}) {
+        if (!snapshot || typeof snapshot !== 'object' || !Array.isArray(snapshot.seats)) {
+            throw new Error('Invalid draft snapshot.');
+        }
+
+        const engine = new DraftEngine({
+            setCode: snapshot.setCode || '',
+            packCount: snapshot.packCount ?? DEFAULT_PACK_COUNT,
+            autofillSeats: snapshot.autofillSeats ?? null,
+            packGenerator,
+            botPicker,
+            random
+        });
+
+        engine.phase = ['lobby', 'drafting', 'complete'].includes(snapshot.phase)
+            ? snapshot.phase
+            : 'lobby';
+        engine.round = Number(snapshot.round) || 0;
+        engine._nextPackId = Math.max(1, Number(snapshot.nextPackId) || 1);
+        engine._nextBotId = Math.max(1, Number(snapshot.nextBotId) || 1);
+        engine.seats = snapshot.seats.map(s => ({
+            id: String(s.id),
+            name: String(s.name || 'Player'),
+            isHost: Boolean(s.isHost),
+            isBot: Boolean(s.isBot),
+            // On restore, host & bots are online; remote human peers will flip to true on reconnect.
+            connected: Boolean(s.isHost || s.isBot),
+            picks: Array.isArray(s.picks) ? s.picks.slice() : [],
+            packQueue: Array.isArray(s.packQueue)
+                ? s.packQueue.map(p => ({
+                    id: p.id,
+                    round: p.round,
+                    cards: Array.isArray(p.cards)
+                        ? p.cards.map(c => ({ uid: c.uid, cardId: c.cardId }))
+                        : []
+                }))
+                : []
+        }));
+
+        return engine;
+    }
+
     setAutofillSeats(targetSeats) {
         if (this.phase !== 'lobby')
             return { ok: false, error: 'Cannot change bots after draft has started.' };

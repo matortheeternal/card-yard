@@ -182,4 +182,38 @@ describe('DraftEngine', () => {
         const latecomer = engine.addPlayer({ id: 'late', name: 'Late' });
         assert.equal(latecomer.ok, false);
     });
+
+    it('serializes and restores mid-draft state accurately via fromSnapshot', () => {
+        const generator = makeMockGenerator([[1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12]]);
+        const engine = new DraftEngine({
+            setCode: 'TST',
+            packCount: 2,
+            packGenerator: generator
+        });
+
+        engine.addPlayer({ id: 'host', name: 'Host', isHost: true });
+        engine.addPlayer({ id: 'guest', name: 'Guest' });
+        engine.start();
+
+        // Host makes 1 pick, passing remaining 2 cards to guest
+        const hostStart = engine.getSeatState('host');
+        engine.submitPick('host', hostStart.currentPack.cards[0].uid);
+
+        const snapshot = engine.serialize();
+        const restored = DraftEngine.fromSnapshot(snapshot, { packGenerator: generator });
+
+        assert.equal(restored.phase, 'drafting');
+        assert.equal(restored.round, 1);
+        assert.equal(restored.getSeatState('host').picks.length, 1);
+        // Remote guest starts disconnected on restore until they re-handshake
+        assert.equal(restored.getSeatState('host').seats[0].connected, true);
+        assert.equal(restored.getSeatState('host').seats[1].connected, false);
+        assert.equal(restored.getSeatState('guest').queuedPackCount, 2);
+
+        // Guest reconnects and finishes picks cleanly
+        const rejoin = restored.addPlayer({ id: 'guest', name: 'Guest' });
+        assert.equal(rejoin.ok, true);
+        assert.equal(rejoin.rejoined, true);
+        assert.equal(restored.getSeatState('host').seats[1].connected, true);
+    });
 });

@@ -1,17 +1,21 @@
 import { joinRoom } from 'trystero';
 import { DraftEngine } from './DraftEngine.js';
 import { createBotPicker } from './BotPicker.js';
+import {
+    clearActiveTabSession,
+    getTabClientId,
+    markGuestSeatDisconnected,
+    saveActiveTabSession,
+    saveGuestSeat,
+    saveHostDraft,
+    setTabClientId
+} from './draftStorage.js';
 
 const APP_ID = `card-yard-draft-v1:${globalThis.location?.host || 'local'}`;
-const CLIENT_ID_KEY = 'card-yard-draft-client-id';
+const RECONNECT_POLL_MS = 2500;
 
 export function getClientId() {
-    let id = sessionStorage.getItem(CLIENT_ID_KEY);
-    if (!id) {
-        id = crypto.randomUUID ? crypto.randomUUID().slice(0, 12) : Math.random().toString(36).slice(2, 14);
-        sessionStorage.setItem(CLIENT_ID_KEY, id);
-    }
-    return id;
+    return getTabClientId();
 }
 
 export function generateRoomCode() {
@@ -93,18 +97,25 @@ export function createHostSession({
     autofillSeats = 8,
     packGenerator,
     cards = null,
+    snapshot = null,
+    clientId: explicitClientId = null,
     onState,
     onStatus,
     onError
 }) {
-    const clientId = getClientId();
-    const engine = new DraftEngine({
-        setCode,
-        autofillSeats,
-        packGenerator,
-        botPicker: createBotPicker(cards)
-    });
-    engine.addPlayer({ id: clientId, name: playerName, isHost: true });
+    const clientId = explicitClientId || getClientId();
+    if (explicitClientId) setTabClientId(explicitClientId);
+
+    const botPicker = createBotPicker(cards);
+    const engine = snapshot
+        ? DraftEngine.fromSnapshot(snapshot, { packGenerator, botPicker })
+        : new DraftEngine({ setCode, autofillSeats, packGenerator, botPicker });
+
+    if (!snapshot) {
+        engine.addPlayer({ id: clientId, name: playerName, isHost: true });
+    } else {
+        engine.setPlayerConnected(clientId, true);
+    }
 
     const room = connectRoom(roomCode, onStatus);
     const helloAction = room.makeAction('hello');
@@ -115,7 +126,25 @@ export function createHostSession({
     const peerToClient = new Map();
     const clientToPeer = new Map();
 
+    function persistHostState() {
+        saveHostDraft({
+            roomCode,
+            setCode: engine.setCode,
+            hostClientId: clientId,
+            playerName,
+            snapshot: engine.serialize()
+        });
+        saveActiveTabSession({
+            role: 'host',
+            roomCode,
+            setCode: engine.setCode,
+            clientId,
+            playerName
+        });
+    }
+
     function broadcastState() {
+        persistHostState();
         onState(engine.getSeatState(clientId));
         for (const [peerId, peerClientId] of peerToClient.entries()) {
             const seatState = engine.getSeatState(peerClientId);
@@ -178,10 +207,14 @@ export function createHostSession({
     });
 
     room.ready
-        .then(() => onStatus?.(`Room ${roomCode} is live. Share the invite link for players to join.`))
+        .then(() => {
+            onStatus?.(snapshot
+                ? `Resumed hosting room ${roomCode}. Waiting for players to reconnect…`
+                : `Room ${roomCode} is live. Share the invite link for players to join.`);
+        })
         .catch(err => onError?.(err.message || 'Failed to initialize signaling room.'));
 
-    // Emit initial lobby state immediately
+    // Emit initial state immediately and persist snapshot
     broadcastState();
 
     return {
@@ -235,6 +268,8 @@ export function createHostSession({
             return res;
         },
         async leave() {
+            persistHostState();
+            clearActiveTabSession();
             await room.leave();
         }
     };
@@ -243,11 +278,14 @@ export function createHostSession({
 export function createGuestSession({
     roomCode,
     playerName,
+    clientId: explicitClientId = null,
     onState,
     onStatus,
     onError
 }) {
-    const clientId = getClientId();
+    const clientId = explicitClientId || getClientId();
+    if (explicitClientId) setTabClientId(explicitClientId);
+
     const room = connectRoom(roomCode, onStatus);
     const helloAction = room.makeAction('hello');
     const pickAction = room.makeAction('pick');
@@ -255,10 +293,24 @@ export function createGuestSession({
     const errorAction = room.makeAction('error');
 
     let hostPeerId = null;
+    let left = false;
 
     function announceTo(target = null) {
+        if (left) return;
         helloAction.send({ clientId, name: playerName }, target ? { target } : undefined).catch(() => {});
     }
+
+    // Periodically re-announce while waiting for the host (handles host refresh / signaling races)
+    const retryTimer = setInterval(() => {
+        if (!hostPeerId && !left) {
+            announceTo();
+        }
+    }, RECONNECT_POLL_MS);
+
+    const handlePageHide = () => {
+        markGuestSeatDisconnected(roomCode, clientId);
+    };
+    globalThis.addEventListener?.('pagehide', handlePageHide);
 
     room.onPeerJoin(({ peerId }) => {
         if (!hostPeerId) {
@@ -272,6 +324,20 @@ export function createGuestSession({
         if (firstConnect) {
             onStatus?.(`Connected to room ${roomCode}.`);
         }
+        saveGuestSeat({
+            roomCode,
+            setCode: state.setCode,
+            clientId,
+            playerName,
+            disconnected: false
+        });
+        saveActiveTabSession({
+            role: 'guest',
+            roomCode,
+            setCode: state.setCode,
+            clientId,
+            playerName
+        });
         onState(state);
     });
 
@@ -306,6 +372,11 @@ export function createGuestSession({
             return { ok: true };
         },
         async leave() {
+            left = true;
+            clearInterval(retryTimer);
+            globalThis.removeEventListener?.('pagehide', handlePageHide);
+            markGuestSeatDisconnected(roomCode, clientId);
+            clearActiveTabSession();
             await room.leave();
         }
     };

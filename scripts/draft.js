@@ -7,6 +7,14 @@ import {
     createLocalSession,
     generateRoomCode
 } from './draft/DraftSession.js';
+import {
+    clearGuestSeat,
+    clearHostDraft,
+    listSavedDrafts,
+    loadActiveTabSession,
+    loadGuestSeat,
+    loadHostDraft
+} from './draft/draftStorage.js';
 
 const NAME_STORAGE_KEY = 'card-yard-draft-name';
 
@@ -26,6 +34,8 @@ function cacheElements() {
     el.leaveRoomBtn = document.getElementById('leave-room-btn');
 
     el.viewSetup = document.getElementById('view-setup');
+    el.resumePanel = document.getElementById('draft-resume-panel');
+    el.resumeList = document.getElementById('draft-resume-list');
     el.viewInvite = document.getElementById('view-invite');
     el.viewLobby = document.getElementById('view-lobby');
     el.viewDraft = document.getElementById('view-draft');
@@ -34,6 +44,7 @@ function cacheElements() {
     el.inviteMessage = document.getElementById('invite-message');
     el.inviteNameInput = document.getElementById('invite-name-input');
     el.inviteJoinBtn = document.getElementById('invite-join-btn');
+    el.inviteResumeHostBtn = document.getElementById('invite-resume-host-btn');
     el.inviteCancelBtn = document.getElementById('invite-cancel-btn');
 
     el.playerNameInput = document.getElementById('player-name-input');
@@ -132,11 +143,93 @@ function showInviteView(roomCode, setCode) {
     el.viewLobby.hidden = true;
     el.viewDraft.hidden = true;
 
+    const savedHost = loadHostDraft(roomCode);
+    el.inviteResumeHostBtn.hidden = !savedHost;
+
     el.inviteRoomCode.textContent = `Room: ${roomCode}`;
-    const setLabel = getSetDisplayName(setCode);
+    const setLabel = getSetDisplayName(setCode || savedHost?.setCode || '');
     el.inviteMessage.textContent = setLabel
         ? `You've been invited to join a draft of ${setLabel}. Enter your display name, then click Join Draft to participate.`
         : `You've been invited to join a draft. Enter your display name, then click Join Draft to participate.`;
+}
+
+function renderSavedDrafts() {
+    const saved = listSavedDrafts();
+    if (saved.length === 0) {
+        el.resumePanel.hidden = true;
+        el.resumeList.replaceChildren();
+        return;
+    }
+
+    el.resumePanel.hidden = false;
+    el.resumeList.replaceChildren(
+        ...saved.map(record => {
+            const li = document.createElement('li');
+            li.className = 'draft-resume-item';
+
+            const meta = document.createElement('div');
+            meta.className = 'draft-resume-meta';
+
+            const codeBadge = document.createElement('span');
+            codeBadge.className = 'set-header-code';
+            codeBadge.textContent = record.roomCode;
+
+            const roleBadge = document.createElement('span');
+            roleBadge.className = record.role === 'host'
+                ? 'draft-pill draft-pill-accent'
+                : 'draft-pill';
+            roleBadge.textContent = record.role === 'host' ? 'Host' : 'Player';
+
+            const details = document.createElement('span');
+            const setLabel = getSetDisplayName(record.setCode) || record.setCode || 'Draft';
+            const phaseInfo = record.role === 'host' && record.snapshot
+                ? record.snapshot.phase === 'drafting'
+                    ? `Pack ${record.snapshot.round} / ${record.snapshot.packCount}`
+                    : 'Lobby'
+                : `as ${record.playerName || 'Player'}`;
+            details.textContent = `${setLabel} · ${phaseInfo}`;
+
+            meta.append(codeBadge, roleBadge, details);
+
+            const actions = document.createElement('div');
+            actions.className = 'draft-resume-actions';
+
+            const resumeBtn = document.createElement('button');
+            resumeBtn.type = 'button';
+            resumeBtn.className = 'draft-btn draft-btn-primary';
+            resumeBtn.textContent = record.role === 'host' ? 'Resume Hosting' : 'Rejoin';
+            resumeBtn.addEventListener('click', () => {
+                if (record.role === 'host') {
+                    resumeHosting(record);
+                } else {
+                    joinExistingRoom({
+                        roomCode: record.roomCode,
+                        setCode: record.setCode,
+                        clientId: record.clientId,
+                        playerName: record.playerName
+                    });
+                }
+            });
+
+            const dismissBtn = document.createElement('button');
+            dismissBtn.type = 'button';
+            dismissBtn.className = 'draft-seat-remove';
+            dismissBtn.textContent = '×';
+            dismissBtn.title = 'Dismiss saved draft';
+            dismissBtn.addEventListener('click', () => {
+                if (record.role === 'host') {
+                    clearHostDraft(record.roomCode);
+                } else {
+                    clearGuestSeat(record.roomCode);
+                }
+                renderSavedDrafts();
+            });
+
+            actions.append(resumeBtn, dismissBtn);
+            li.append(meta, actions);
+            return li;
+        })
+    );
 }
 
 function updateRoomHeader(roomCode, { isLocal = false } = {}) {
@@ -437,6 +530,7 @@ async function leaveCurrentSession() {
     if (window.location.hash) {
         history.replaceState(null, '', window.location.pathname + window.location.search);
     }
+    renderSavedDrafts();
 }
 
 function startSoloBotDraft() {
@@ -501,7 +595,48 @@ function startHosting() {
     });
 }
 
-function joinExistingRoom({ roomCode: explicitCode, setCode: explicitSet, nameInput } = {}) {
+function resumeHosting(record) {
+    showError('');
+    if (!record?.snapshot) {
+        showError('Saved host draft could not be loaded.');
+        return;
+    }
+
+    const setCode = record.setCode || record.snapshot.setCode;
+    const setData = getSetData(setCode);
+    if (!setData?.packSlots?.length) {
+        showError(`Set "${setCode}" is unavailable, so this draft cannot be resumed.`);
+        return;
+    }
+
+    const playerName = record.playerName || getPlayerName();
+    el.playerNameInput.value = playerName;
+    el.inviteNameInput.value = playerName;
+
+    updateRoomHeader(record.roomCode);
+    history.replaceState(null, '', getInviteUrl(record.roomCode, setCode));
+
+    session = createHostSession({
+        roomCode: record.roomCode,
+        playerName,
+        setCode,
+        packGenerator: new PackGenerator(setData.packSlots),
+        cards: setData.cards,
+        snapshot: record.snapshot,
+        clientId: record.hostClientId,
+        onState: handleStateUpdate,
+        onStatus: setStatus,
+        onError: showError
+    });
+}
+
+function joinExistingRoom({
+    roomCode: explicitCode,
+    setCode: explicitSet,
+    nameInput,
+    clientId: explicitClientId,
+    playerName: explicitName
+} = {}) {
     showError('');
     const roomCode = (explicitCode || el.joinCodeInput.value).trim().toUpperCase();
     if (!roomCode) {
@@ -509,13 +644,23 @@ function joinExistingRoom({ roomCode: explicitCode, setCode: explicitSet, nameIn
         return;
     }
 
-    const playerName = getPlayerName(nameInput || el.playerNameInput);
+    // Reclaim a previously disconnected guest seat for this room if available
+    const savedGuest = !explicitClientId ? loadGuestSeat(roomCode) : null;
+    const clientId = explicitClientId || (savedGuest?.disconnected ? savedGuest.clientId : null);
+
+    const playerName = explicitName || getPlayerName(nameInput || el.playerNameInput);
+    if (explicitName) {
+        el.playerNameInput.value = explicitName;
+        el.inviteNameInput.value = explicitName;
+    }
+
     updateRoomHeader(roomCode);
-    history.replaceState(null, '', getInviteUrl(roomCode, explicitSet || ''));
+    history.replaceState(null, '', getInviteUrl(roomCode, explicitSet || savedGuest?.setCode || ''));
 
     session = createGuestSession({
         roomCode,
         playerName,
+        clientId,
         onState: handleStateUpdate,
         onStatus: setStatus,
         onError: showError
@@ -540,10 +685,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const invite = parseInviteFromHash();
-    if (invite.roomCode) {
-        el.joinCodeInput.value = invite.roomCode;
-        showInviteView(invite.roomCode, invite.setCode);
-    }
+    const activeTab = loadActiveTabSession();
 
     try {
         await loadSimulatorData();
@@ -555,6 +697,30 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (error) {
         console.error('Failed to load simulator data:', error);
         showError('Failed to load set data (simulator-data.json).');
+    }
+
+    // Auto-resume if this tab was refreshed while actively hosting or participating in this room
+    if (invite.roomCode && activeTab?.roomCode === invite.roomCode) {
+        if (activeTab.role === 'host') {
+            const savedHost = loadHostDraft(invite.roomCode);
+            if (savedHost && savedHost.hostClientId === activeTab.clientId) {
+                resumeHosting(savedHost);
+            } else {
+                showInviteView(invite.roomCode, invite.setCode);
+            }
+        } else if (activeTab.role === 'guest') {
+            joinExistingRoom({
+                roomCode: invite.roomCode,
+                setCode: invite.setCode || activeTab.setCode,
+                clientId: activeTab.clientId,
+                playerName: activeTab.playerName
+            });
+        }
+    } else if (invite.roomCode) {
+        el.joinCodeInput.value = invite.roomCode;
+        showInviteView(invite.roomCode, invite.setCode);
+    } else {
+        renderSavedDrafts();
     }
 
     el.hostCreateBtn.addEventListener('click', startHosting);
@@ -572,6 +738,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             nameInput: el.inviteNameInput
         });
     });
+    el.inviteResumeHostBtn.addEventListener('click', () => {
+        const currentInvite = parseInviteFromHash();
+        const savedHost = loadHostDraft(currentInvite.roomCode);
+        if (savedHost) {
+            resumeHosting(savedHost);
+        } else {
+            showError('No saved host session found for this room.');
+        }
+    });
     el.inviteNameInput.addEventListener('keydown', event => {
         if (event.key === 'Enter') el.inviteJoinBtn.click();
     });
@@ -581,6 +756,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (window.location.hash) {
             history.replaceState(null, '', window.location.pathname + window.location.search);
         }
+        renderSavedDrafts();
     });
 
     el.startDraftBtn.addEventListener('click', () => {

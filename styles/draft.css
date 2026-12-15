@@ -47,6 +47,43 @@
     margin-bottom: 1.25rem;
 }
 
+.draft-resume-panel {
+    margin-bottom: 1.25rem;
+}
+
+.draft-resume-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+}
+
+.draft-resume-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 0.55rem 0.8rem;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.22);
+    border: 1px solid var(--color-border);
+    font-size: 0.75rem;
+}
+
+.draft-resume-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.draft-resume-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
 .draft-identity-bar .draft-field {
     max-width: 320px;
 }

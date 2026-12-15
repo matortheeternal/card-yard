@@ -43,6 +43,11 @@
 
         <!-- View 1: Setup (Host or Join) -->
         <section id="view-setup" class="draft-setup">
+            <div class="draft-panel draft-resume-panel" id="draft-resume-panel" hidden>
+                <h2 class="draft-panel-title">Resume a Draft</h2>
+                <ul class="draft-resume-list" id="draft-resume-list"></ul>
+            </div>
+
             <div class="draft-panel draft-identity-bar">
                 <label class="draft-field">
                     <span>Your Display Name</span>
@@ -107,6 +112,7 @@
                     </label>
                     <div class="draft-invite-actions">
                         <button type="button" class="draft-btn draft-btn-primary" id="invite-join-btn">Join Draft</button>
+                        <button type="button" class="draft-btn draft-btn-secondary" id="invite-resume-host-btn" hidden>Resume as Host</button>
                         <button type="button" class="draft-btn draft-btn-ghost" id="invite-cancel-btn">Host a draft instead</button>
                     </div>
                 </div>
