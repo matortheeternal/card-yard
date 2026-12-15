@@ -698,12 +698,7 @@ function setCardPreview(card) {
     }
 
     const href = getCardHref(card);
-    const type = card.front?.superType || '';
     el.previewMeta.innerHTML = '';
-
-    const infoSpan = document.createElement('span');
-    infoSpan.textContent = `${type}${card.setCode && card.setCode !== SYNTHETIC_SET_CODE ? ` · ${card.setCode}` : ''}`;
-    el.previewMeta.appendChild(infoSpan);
 
     if (href) {
         const link = document.createElement('a');
