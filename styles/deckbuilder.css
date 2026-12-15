@@ -986,7 +986,7 @@
 }
 
 .db-stack-col {
-    width: 165px;
+    width: 205px;
     flex-shrink: 0;
 }
 
@@ -998,7 +998,7 @@
 
 .db-stack-item {
     position: relative;
-    margin-top: -178px;
+    margin-top: -249px;
     border-radius: 9px;
     overflow: hidden;
     border: 1px solid rgba(0, 0, 0, 0.55);
@@ -1184,7 +1184,7 @@
 
 .db-lim-card {
     position: relative;
-    margin-top: -138px;
+    margin-top: -249px;
     border-radius: 8px;
     overflow: hidden;
     border: 1px solid rgba(0, 0, 0, 0.6);

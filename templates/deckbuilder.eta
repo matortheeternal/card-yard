@@ -252,7 +252,7 @@
                 <div class="db-limited-deck" id="db-limited-deck" data-zone="main">
                     <div class="db-limited-pane-header">
                         <div class="db-limited-pane-title">
-                            <h3>Deck (<span id="lim-deck-count">0</span> / 40)</h3>
+                            <h3>Deck (<span id="lim-deck-count">0 / 40</span>)</h3>
                             <span class="db-limited-hint">Click any card to move it back to your pool</span>
                         </div>
                         <div class="db-limited-pane-controls">

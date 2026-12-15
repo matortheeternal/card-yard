@@ -441,9 +441,22 @@ function setBasicLandCountInMain(code, count) {
     renderWorkspace();
 }
 
+function isLimitedDeck() {
+    return Boolean(activeDeck && activeDeck.format === 'limited');
+}
+
+function isBasicLandCard(card) {
+    return Boolean(card && (card.isSyntheticBasic || /\bbasic\b/i.test(card.front?.superType || '')));
+}
+
 function applyAutoBasicLands() {
     if (!activeDeck || isReadOnly) return;
-    const targetSize = activeDeck.format === 'constructed' ? 60 : 40;
+    const commanderCount = (activeDeck.zones.commander || []).reduce((s, e) => s + (e.qty || 0), 0);
+    const targetSize = activeDeck.format === 'commander'
+        ? Math.max(0, 100 - commanderCount)
+        : activeDeck.format === 'constructed'
+            ? 60
+            : 40;
     const resolvedMain = activeDeck.zones.main.map(entry => ({
         card: resolveCardEntry(entry),
         qty: entry.qty,
@@ -463,7 +476,8 @@ function applyAutoBasicLands() {
 // ============================================================
 
 function setHash(hashStr) {
-    const target = hashStr ? `#${hashStr}` : window.location.pathname + window.location.search;
+    const base = window.location.pathname + window.location.search;
+    const target = hashStr ? `${base}#${hashStr}` : base;
     history.replaceState(null, '', target);
 }
 
@@ -630,11 +644,12 @@ function renderWorkspace() {
     const sideCount = sideResolved.reduce((sum, item) => sum + item.entry.qty, 0);
 
     // Banner & Read-Only state
+    const limitedLocked = isLimitedDeck();
     el.sharedBanner.hidden = !isReadOnly;
     el.titleInput.value = activeDeck.name;
     el.titleInput.readOnly = isReadOnly;
     el.formatSelect.value = activeDeck.format;
-    el.formatSelect.disabled = isReadOnly;
+    el.formatSelect.disabled = isReadOnly || limitedLocked;
 
     el.identityPips.innerHTML = stats.colorIdentity.length
         ? stats.colorIdentity.map(renderSymbolHtml).join('')
@@ -778,20 +793,25 @@ function createConstructedTextRow(item, zone) {
     if (!isReadOnly) {
         const actions = document.createElement('span');
         actions.className = 'db-row-actions';
+        const allowQtyEdit = !isLimitedDeck() || isBasicLandCard(card);
 
-        const minusBtn = document.createElement('button');
-        minusBtn.type = 'button';
-        minusBtn.className = 'db-mini-btn';
-        minusBtn.textContent = '−';
-        minusBtn.title = 'Remove one';
-        minusBtn.addEventListener('click', () => setCardQtyInZone(zone, entry.setCode, entry.slug, entry.qty - 1));
+        if (allowQtyEdit) {
+            const minusBtn = document.createElement('button');
+            minusBtn.type = 'button';
+            minusBtn.className = 'db-mini-btn';
+            minusBtn.textContent = '−';
+            minusBtn.title = 'Remove one';
+            minusBtn.addEventListener('click', () => setCardQtyInZone(zone, entry.setCode, entry.slug, entry.qty - 1));
 
-        const plusBtn = document.createElement('button');
-        plusBtn.type = 'button';
-        plusBtn.className = 'db-mini-btn';
-        plusBtn.textContent = '+';
-        plusBtn.title = 'Add one';
-        plusBtn.addEventListener('click', () => setCardQtyInZone(zone, entry.setCode, entry.slug, entry.qty + 1));
+            const plusBtn = document.createElement('button');
+            plusBtn.type = 'button';
+            plusBtn.className = 'db-mini-btn';
+            plusBtn.textContent = '+';
+            plusBtn.title = 'Add one';
+            plusBtn.addEventListener('click', () => setCardQtyInZone(zone, entry.setCode, entry.slug, entry.qty + 1));
+
+            actions.append(minusBtn, plusBtn);
+        }
 
         const moveTarget = zone === 'side' ? 'main' : 'side';
         const moveBtn = document.createElement('button');
@@ -801,7 +821,7 @@ function createConstructedTextRow(item, zone) {
         moveBtn.title = moveTarget === 'side' ? 'Move one to Sideboard' : 'Move one to Mainboard';
         moveBtn.addEventListener('click', () => moveOneCard(zone, moveTarget, entry.setCode, entry.slug));
 
-        actions.append(minusBtn, plusBtn, moveBtn);
+        actions.append(moveBtn);
         row.appendChild(actions);
     }
 
@@ -827,26 +847,42 @@ function createConstructedCardVisualItem(item, zone, itemClass) {
     if (!isReadOnly) {
         const overlay = document.createElement('div');
         overlay.className = 'db-stack-overlay';
+        const allowQtyEdit = !isLimitedDeck() || isBasicLandCard(card);
 
-        const minusBtn = document.createElement('button');
-        minusBtn.type = 'button';
-        minusBtn.className = 'db-mini-btn';
-        minusBtn.textContent = '−';
-        minusBtn.addEventListener('click', e => {
-            e.stopPropagation();
-            setCardQtyInZone(zone, entry.setCode, entry.slug, entry.qty - 1);
-        });
+        if (allowQtyEdit) {
+            const minusBtn = document.createElement('button');
+            minusBtn.type = 'button';
+            minusBtn.className = 'db-mini-btn';
+            minusBtn.textContent = '−';
+            minusBtn.addEventListener('click', e => {
+                e.stopPropagation();
+                setCardQtyInZone(zone, entry.setCode, entry.slug, entry.qty - 1);
+            });
 
-        const plusBtn = document.createElement('button');
-        plusBtn.type = 'button';
-        plusBtn.className = 'db-mini-btn';
-        plusBtn.textContent = '+';
-        plusBtn.addEventListener('click', e => {
-            e.stopPropagation();
-            setCardQtyInZone(zone, entry.setCode, entry.slug, entry.qty + 1);
-        });
+            const plusBtn = document.createElement('button');
+            plusBtn.type = 'button';
+            plusBtn.className = 'db-mini-btn';
+            plusBtn.textContent = '+';
+            plusBtn.addEventListener('click', e => {
+                e.stopPropagation();
+                setCardQtyInZone(zone, entry.setCode, entry.slug, entry.qty + 1);
+            });
 
-        overlay.append(minusBtn, plusBtn);
+            overlay.append(minusBtn, plusBtn);
+        } else {
+            const moveTarget = zone === 'side' ? 'main' : 'side';
+            const moveBtn = document.createElement('button');
+            moveBtn.type = 'button';
+            moveBtn.className = 'db-mini-btn';
+            moveBtn.textContent = moveTarget === 'side' ? 'SB' : 'MB';
+            moveBtn.title = moveTarget === 'side' ? 'Move one to Sideboard' : 'Move one to Mainboard';
+            moveBtn.addEventListener('click', e => {
+                e.stopPropagation();
+                moveOneCard(zone, moveTarget, entry.setCode, entry.slug);
+            });
+            overlay.append(moveBtn);
+        }
+
         elItem.appendChild(overlay);
     }
 
@@ -859,7 +895,9 @@ function renderZoneContent(container, items, zone, useGrouping = true) {
         const empty = document.createElement('p');
         empty.className = 'db-zone-empty';
         empty.textContent = zone === 'main'
-            ? 'No cards yet — use the quick-add bar or Browse Cards above.'
+            ? (isLimitedDeck()
+                ? 'No cards in Mainboard yet — move cards from Sideboard or switch to Limited view.'
+                : 'No cards yet — use the quick-add bar or Browse Cards above.')
             : 'Empty';
         container.appendChild(empty);
         return;
@@ -932,8 +970,9 @@ function renderZoneContent(container, items, zone, useGrouping = true) {
 }
 
 function renderConstructedWorkspace(stats) {
-    el.quickAddWrap.hidden = isReadOnly;
-    if (isReadOnly) el.browserDrawer.hidden = true;
+    const canAddArbitrary = !isReadOnly && !isLimitedDeck();
+    el.quickAddWrap.hidden = !canAddArbitrary;
+    if (!canAddArbitrary) el.browserDrawer.hidden = true;
 
     el.viewSelect.value = viewPrefs.view;
     el.groupSelect.value = viewPrefs.group;
@@ -989,8 +1028,17 @@ function renderLimitedWorkspace(stats) {
 
     const mainCount = mainItems.reduce((s, i) => s + i.entry.qty, 0);
     const poolCount = sideItems.reduce((s, i) => s + i.entry.qty, 0);
+    const commanderCount = (activeDeck.zones.commander || []).reduce((s, e) => s + (e.qty || 0), 0);
+    const formatTarget = activeDeck.format === 'commander'
+        ? Math.max(0, 100 - commanderCount)
+        : activeDeck.format === 'constructed'
+            ? 60
+            : activeDeck.format === 'limited'
+                ? 40
+                : 0;
 
-    el.limDeckCount.textContent = String(mainCount);
+    el.limDeckCount.textContent = formatTarget ? `${mainCount} / ${formatTarget}` : String(mainCount);
+    el.limAutoLandsBtn.title = `Suggest basic lands to reach ${formatTarget || 40} cards based on mana pips`;
     el.limPoolCount.textContent = String(poolCount);
     el.limSplitCreatures.checked = viewPrefs.splitCreatures;
     el.limPoolSort.value = viewPrefs.poolSort;
@@ -1053,7 +1101,9 @@ function renderLimitedWorkspace(stats) {
 
             const header = document.createElement('div');
             header.className = 'db-lim-col-header';
-            header.innerHTML = `<span>${bucketLabel}</span><span>${items.length}</span>`;
+            const colTitle = bucketLabel === 'Lands' ? 'Lands' : `MV ${bucketLabel}`;
+            const countLabel = `(${items.length} card${items.length === 1 ? '' : 's'})`;
+            header.innerHTML = `<span>${colTitle}</span><span>${countLabel}</span>`;
             col.appendChild(header);
 
             const appendStack = (stackItems, sublabel = '') => {
@@ -1090,7 +1140,12 @@ function renderLimitedWorkspace(stats) {
                 col.appendChild(stack);
             };
 
-            if (viewPrefs.splitCreatures && bucketLabel !== 'Lands') {
+            if (bucketLabel === 'Lands') {
+                const nonBasics = items.filter(i => !isBasicLandCard(i.card));
+                const basics = items.filter(i => isBasicLandCard(i.card));
+                appendStack(nonBasics, nonBasics.length && basics.length ? 'Non-Basic' : '');
+                appendStack(basics, basics.length ? 'Basic Lands' : '');
+            } else if (viewPrefs.splitCreatures) {
                 const creatures = items.filter(i => isCreatureCard(i.card));
                 const nonCreatures = items.filter(i => !isCreatureCard(i.card));
                 appendStack(creatures, creatures.length && nonCreatures.length ? 'Creatures' : '');
@@ -1274,7 +1329,7 @@ function renderBrowserDrawer() {
 function openIoModal(tab = 'export') {
     el.ioModal.hidden = false;
     el.importWarning.hidden = true;
-    el.importReplaceBtn.hidden = !activeDeck || isReadOnly;
+    el.importReplaceBtn.hidden = !activeDeck || isReadOnly || isLimitedDeck();
     switchIoTab(tab);
 
     if (activeDeck) {
@@ -1434,7 +1489,7 @@ function bindEvents() {
     });
 
     el.formatSelect.addEventListener('change', () => {
-        if (!activeDeck || isReadOnly) return;
+        if (!activeDeck || isReadOnly || isLimitedDeck()) return;
         activeDeck.format = el.formatSelect.value;
         persistActiveDeck();
         renderWorkspace();
@@ -1456,7 +1511,7 @@ function bindEvents() {
     el.shareBtn.addEventListener('click', async () => {
         if (!activeDeck) return;
         try {
-            const base = `${window.location.origin}${window.location.pathname}`;
+            const base = new URL('deckbuilder', document.baseURI).toString();
             const shareUrl = await buildDeckShareUrl(activeDeck, base);
             el.shareFullInput.value = shareUrl;
             el.shareFullLen.textContent = String(shareUrl.length);
